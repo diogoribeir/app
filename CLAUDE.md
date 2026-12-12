@@ -199,8 +199,10 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   única **`migPoe2Horas`**: o Shadow tinha 3h só no personagem (liga com 2h) → a liga ficou com 3h. Tocar num personagem abre o modal `#cmodal` (`openChar`: jogatina + nome da liga, classe, ascendência,
   skill, até onde, horas; Excluir); "＋ Personagem" (`data-charadd`). ⚠️ **Nomes SEMPRE os oficiais, em inglês**
   (pedido dele): classe "Sorceress" (não "Sorcerer"), skills como no PoB2/jogo. Classes/ascendências em `POE2_CLASSES`
-  (1.0: Shadow = Assassin/Infiltrator; Duelist = Knight/Master-at-Arms). Retratos = os da GGG do Exile Compass
-  (`../poe2-builds/img/asc/<slug>.webp`, `POE2_RETRATOS`); sem retrato (Shadow/Duelist) mostra a inicial. Apagar uma
+  (1.0: Shadow = Assassin/Infiltrator; Duelist = Master at Arms/Knight — nomes como no `data.json` da GGG, sem hífen).
+  Retratos = os da GGG do Exile Compass (`../poe2-builds/img/asc/<slug>.webp`, `POE2_RETRATOS`); os do 1.0 (shadow,
+  assassin, infiltrator, duelist, master-at-arms, knight) foram gerados da exportação "1.0.0 preview" da GGG (11/dez/2026)
+  com o mesmo corte do `gerar_assets.py` — que já os gera sozinho na próxima atualização; sem retrato mostra a inicial. Apagar uma
   jogatina remaneja o `run` dos personagens. Migração única **`migPoe2Chars`**: liga da W1 = Early Access; a W2 aberta
   pelo ▶️ do Plano (0h, sem liga) virou Conquerors of Wraeclast com 2h; 8 personagens: Shadow (1.0, Ato 1) · Monk
   Invoker Falling Thunder 46h · Monk Invoker Falling Thunder · Sorceress Ball Lightning · Sorceress Ice Nova + Frost
