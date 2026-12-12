@@ -622,7 +622,7 @@ details.internal-fields summary{cursor:pointer;font-size:.72rem;color:var(--mute
     <input id="cSkill" type="text" autocomplete="off" placeholder="ex.: Falling Thunder" />
     <div class="mrow">
       <div><label for="cAte">Até onde cheguei</label><select id="cAte"></select></div>
-      <div><label for="cHoras">Horas</label><input id="cHoras" type="number" min="0" step="0.5" inputmode="decimal" placeholder="não sei" /></div>
+      <div><label for="cHoras">Horas no total</label><input id="cHoras" type="number" min="0" step="0.5" inputmode="decimal" placeholder="não sei" /></div>
     </div>
     <div class="mactions">
       <button type="button" class="btn btn-ghost cdel" id="cDel">Excluir</button>
@@ -1249,6 +1249,29 @@ async function boot(){
       }
     } catch(e){}
   }
+  // migração ÚNICA (dez/2026): antes desta versão, as horas digitadas num personagem do PoE 2 ficavam só nele e o Plano
+  // não via (o Shadow ficou com 3h e a liga com 2h). Personagem SOZINHO numa liga em andamento: o número dele passa a
+  // ser o da liga (o maior dos dois) e ele volta a seguir a liga.
+  if (cloudOK){
+    try {
+      const mr = await fetch(`${SYNC_URL}/migPoe2Horas.json`, { cache:"no-store" });
+      const done = mr.ok ? await mr.json() : null;
+      if (!done){
+        let mudou = false;
+        J.filter(ehPoe2).forEach(g=>{
+          const st = runStatus(g);
+          (g.chars||[]).forEach(c=>{
+            const r = c.run || 0;
+            if (c.h == null || c.h === "" || !(st[r] === "#" || st[r] === "P")) return;
+            if ((g.chars||[]).filter(x=>(x.run||0)===r).length !== 1) return;
+            setRunHoras(g, r, Math.max(runHoras(g)[r] || 0, Number(c.h) || 0)); delete c.h; mudou = true;
+          });
+        });
+        if (mudou) saveJogos();
+        fetch(`${SYNC_URL}/migPoe2Horas.json`, { method:"PUT", body:"true" }).catch(()=>{});
+      }
+    } catch(e){}
+  }
   try { const r = await fetch(`${SYNC_URL}/_at.json`, { cache:"no-store" });
     const v = await r.json(); if (typeof v === "number") syncStamp = Math.max(syncStamp, v); } catch(e){}
   if (cloudOK) guardarStamp();
@@ -1535,6 +1558,8 @@ function viewPoe2(){
   return topo + secs + `<button type="button" class="pcadd" data-charadd="${g.id}" style="margin-top:12px">＋ Personagem</button>
     <div class="wknote" style="margin:8px 6px 0">Toque num personagem pra editar. Nomes oficiais, em inglês.</div>`;
 }
+// grava as horas de uma jogatina (0 = W1). É o mesmo número que o Plano, a semana e a aba Jogos leem
+function setRunHoras(g, r, v){ v = Math.max(0, Math.round((Number(v)||0)*2)/2); if (r === 0) g.horas = v; else if (g.runs && g.runs[r-1]) g.runs[r-1].horas = v; }
 /* ---------- modal do personagem (PoE 2) ---------- */
 let cEdit = null;   // { gid, k } — k null = novo
 function cFillAsc(sel){
@@ -1565,7 +1590,8 @@ function openChar(gid, k){
   $("#cSkill").value = c.skill || "";
   $("#cAte").innerHTML = POE2_ATE.map(a=>`<option>${a}</option>`).join("") + ((c.ate && !POE2_ATE.includes(c.ate)) ? `<option>${esc(c.ate)}</option>` : "");
   $("#cAte").value = c.ate || "Ato 1";
-  $("#cHoras").value = (c.h != null && c.h !== "") ? c.h : "";
+  const sozinho = !(g.chars||[]).some((x,i)=>(x.run||0)===(c.run||0) && i!==k);
+  $("#cHoras").value = (c.h != null && c.h !== "") ? c.h : (sozinho && k!=null ? (runHoras(g)[c.run||0] || 0) : "");
   cHorasHint();
   $("#cDel").style.display = k!=null ? "" : "none";
   $("#cmodal").classList.remove("hidden");
@@ -1579,7 +1605,22 @@ $("#cSave").addEventListener("click", ()=>{
   const g = cEdit && J.find(x=>x.id===cEdit.gid); if (!g) return closeChar();
   const r = Number($("#cRun").value) || 0;
   const c = { run:r, classe:$("#cClasse").value, asc:$("#cAsc").value, skill:$("#cSkill").value.trim(), ate:$("#cAte").value };
-  const hv = $("#cHoras").value; if (hv !== "") c.h = Math.max(0, Math.round((Number(hv)||0)*2)/2);
+  // horas: o Plano e a semana leem as horas da JOGATINA. Personagem sozinho na liga → as horas dele SÃO as da liga
+  // (grava na jogatina, sem número próprio). Com mais de um na liga, cada um tem as suas; na liga em andamento a
+  // diferença entra também no total da liga (senão o Plano não via). Liga antiga (Early Access) = só o detalhe.
+  // (dez/2026: "se eu colocar 4 horas vai aparecer no plano?" — antes o número ficava só no personagem.)
+  const hv = $("#cHoras").value;
+  if (hv !== ""){
+    const novo = Math.max(0, Math.round((Number(hv)||0)*2)/2);
+    const sozinho = !(g.chars||[]).some((x,i)=>(x.run||0)===r && i!==cEdit.k);
+    const antes = (cEdit.k != null && g.chars && g.chars[cEdit.k] && (g.chars[cEdit.k].run||0) === r) ? horasChar(g, g.chars[cEdit.k]) : null;
+    if (sozinho) setRunHoras(g, r, novo);
+    else {
+      c.h = novo;
+      const e = runStatus(g)[r];
+      if ((e === "#" || e === "P") && Math.abs(novo - (antes || 0)) > 0.001) setRunHoras(g, r, (runHoras(g)[r] || 0) + novo - (antes || 0));
+    }
+  }
   const liga = $("#cLiga").value.trim();                       // o nome da liga mora na jogatina
   if (r === 0){ if (liga) g.liga = liga; else delete g.liga; }
   else if (g.runs && g.runs[r-1]){ if (liga) g.runs[r-1].liga = liga; else delete g.runs[r-1].liga; }
