@@ -1477,20 +1477,21 @@ function gameEditor(g){
    O Diogo: "PoE 2 é por personagem e liga". O card do PoE 2 mostra cada personagem (classe · ascendência, skill
    principal, até onde chegou, horas) agrupado pela LIGA, que é a jogatina: W1 = Early Access (as 245h antigas),
    W2 = Conquerors of Wraeclast (a liga do 1.0, 11/dez/2026). Nomes SEMPRE os oficiais, em inglês. Os retratos são os
-   da GGG que o Exile Compass já publica (../poe2-builds/img/asc/<nome>.webp); classe sem retrato (Shadow, Duelist, do
-   1.0) mostra a inicial. Dados: g.liga (liga da W1), g.runs[i].liga, g.chars = [{run, classe, asc, skill, ate, h?}] —
+   da GGG que o Exile Compass já publica (../poe2-builds/img/asc/<nome>.webp), incluindo Shadow e Duelist do 1.0;
+   classe sem retrato mostra a inicial. Dados: g.liga (liga da W1), g.runs[i].liga, g.chars = [{run, classe, asc, skill, ate, h?}] —
    run = índice da jogatina (0 = W1); sem `h`, um personagem sozinho na liga usa as horas da jogatina. */
 const POE2_CLASSES = {
   "Warrior":["Titan","Warbringer","Smith of Kitava"], "Ranger":["Deadeye","Pathfinder"],
   "Huntress":["Amazon","Spirit Walker","Ritualist"], "Mercenary":["Tactician","Witchhunter","Gemling Legionnaire"],
   "Monk":["Invoker","Acolyte of Chayula","Martial Artist"], "Sorceress":["Stormweaver","Chronomancer","Disciple of Varashta"],
   "Witch":["Infernalist","Blood Mage","Lich","Abyssal Lich"], "Druid":["Oracle","Shaman"],
-  "Shadow":["Assassin","Infiltrator"], "Duelist":["Knight","Master-at-Arms"] };
+  "Shadow":["Assassin","Infiltrator"], "Duelist":["Master at Arms","Knight"] };
 const POE2_ATE = ["Ato 1","Ato 2","Ato 3","Ato 4","Ato 5","Ato 6","Campanha completa","Endgame"];
 const POE2_RETRATOS = new Set(["abyssal-lich","acolyte-of-chayula","amazon","blood-mage","chronomancer","deadeye",
   "disciple-of-varashta","druid","gemling-legionnaire","huntress","infernalist","invoker","lich","martial-artist",
   "mercenary","monk","oracle","pathfinder","ranger","ritualist","shaman","smith-of-kitava","sorceress","spirit-walker",
-  "stormweaver","tactician","titan","warbringer","warrior","witch","witchhunter"]);
+  "stormweaver","tactician","titan","warbringer","warrior","witch","witchhunter",
+  "shadow","assassin","infiltrator","duelist","master-at-arms","knight"]);   // 1.0: da exportação da GGG de 11/dez/2026
 const ehPoe2 = g => /path of exile 2/i.test((g && g.nome) || "");
 const slugPoe = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function retratoPoe(c){
