@@ -288,6 +288,44 @@ details.sec>summary:active{background:var(--surface2)}
 .droprow .dhv{flex:0 0 auto;font-weight:800;font-size:.74rem;color:var(--muted)}
 .droprow .dmot{font-size:.7rem;color:var(--muted);margin:3px 0 0 17px;line-height:1.45}
 
+/* ---------- PoE 2: personagens por liga ---------- */
+.pchars{padding:0 13px 11px 16px}
+.pcstrip{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--surface2);border-radius:12px;
+  padding:6px 10px 6px 7px;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.pcstrip:active{transform:scale(.99)}
+.pcavs{display:flex;flex:0 0 auto}
+.pcavs .pcav{width:28px;height:28px;margin-left:-9px;box-shadow:0 0 0 2px var(--surface2)}
+.pcavs .pcav:first-child{margin-left:0}
+.pcavs .pcav.on{box-shadow:0 0 0 2px var(--surface2),0 0 0 4px var(--mb);position:relative;z-index:1}
+.pcav{flex:0 0 auto;display:inline-grid;place-items:center;border-radius:50%;background:#0d0d12 center 30%/135% no-repeat}
+.pcini{background:linear-gradient(145deg,#3a3150,#141019);color:#e2c98a;font-weight:800;font-size:.78rem;letter-spacing:.02em}
+.pctxt{flex:1;min-width:0;font-size:.72rem;color:var(--muted);font-weight:700;line-height:1.3}
+.pctxt b{color:var(--ink);font-weight:800}
+.pctxt .pcjog{color:var(--mb)}
+.pcchev{flex:0 0 auto;color:var(--muted);font-size:.8rem}
+.pcpanel{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:2px 12px 10px;background:var(--surface);animation:fadeUp .18s ease}
+.pclh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:12px 0 2px;font-size:.6rem;font-weight:800;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pclh span{color:var(--accent)}
+.pcrow{display:flex;align-items:center;gap:11px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);
+  font:inherit;text-align:left;padding:9px 0;cursor:pointer}
+.pclh+.pcrow{border-top:0}
+.pcrow:active{opacity:.7}
+.pcrow .pcav{width:42px;height:42px;font-size:1rem}
+.pcrow .pcav.on{box-shadow:0 0 0 2px var(--mb)}
+.pcb{flex:1;min-width:0;line-height:1.25}
+.pcb b{font-size:.86rem;font-weight:800}
+.pcasc{font-size:.82rem;font-weight:700;color:var(--muted)}
+.pcb small{display:block;font-size:.72rem;color:var(--muted);font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.pcr{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pcate{font-size:.6rem;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.pcate.end{background:var(--mp-s);color:var(--mp)}
+.pcate.camp{background:var(--mb-s);color:var(--mb)}
+.pcr small{font-size:.72rem;color:var(--ink);font-weight:800}
+.pcadd{display:block;width:100%;margin-top:8px;border:1px dashed var(--line);background:none;color:var(--accent);font:inherit;
+  font-size:.76rem;font-weight:800;padding:9px;border-radius:10px;cursor:pointer}
+.cdel{color:var(--mr)!important}
+
 /* ---------- plano ---------- */
 .pbtn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);width:30px;height:30px;
   border-radius:9px;font-size:.82rem;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -564,6 +602,31 @@ details.internal-fields summary{cursor:pointer;font-size:.72rem;color:var(--mute
 </div>
 
 <div id="psheet" class="modal hidden" role="dialog" aria-modal="true"><div class="mbox psh" id="psheetBox"></div></div>
+
+<div id="cmodal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <h2 id="cTitle">Personagem</h2>
+    <div class="mrow">
+      <div><label for="cRun">Jogatina</label><select id="cRun"></select></div>
+      <div><label for="cLiga">Liga</label><input id="cLiga" type="text" autocomplete="off" placeholder="ex.: Conquerors of Wraeclast" /></div>
+    </div>
+    <div class="mrow">
+      <div><label for="cClasse">Classe</label><select id="cClasse"></select></div>
+      <div><label for="cAsc">Ascendência</label><select id="cAsc"></select></div>
+    </div>
+    <label for="cSkill">Skill principal <span class="lhint">(nome oficial, em inglês)</span></label>
+    <input id="cSkill" type="text" autocomplete="off" placeholder="ex.: Falling Thunder" />
+    <div class="mrow">
+      <div><label for="cAte">Até onde cheguei</label><select id="cAte"></select></div>
+      <div><label for="cHoras">Horas</label><input id="cHoras" type="number" min="0" step="0.5" inputmode="decimal" placeholder="não sei" /></div>
+    </div>
+    <div class="mactions">
+      <button type="button" class="btn btn-ghost cdel" id="cDel">Excluir</button>
+      <button type="button" class="btn btn-ghost" id="cCancel">Cancelar</button>
+      <button type="button" class="btn btn-save" id="cSave">Salvar</button>
+    </div>
+  </div>
+</div>
 
 <div id="bmodal" class="modal hidden" role="dialog" aria-modal="true">
   <div class="mbox">
@@ -1146,6 +1209,42 @@ async function boot(){
       }
     } catch(e){}
   }
+  // migração ÚNICA (dez/2026): personagens do Path of Exile 2 por liga. As 245h que já estavam são do Early Access
+  // (W1); o 1.0 saiu em 11/dez/2026 com a liga Conquerors of Wraeclast, que vira a W2 (2h de Shadow, jogando).
+  // Skills que o Diogo descreveu sem o nome ("solta raio de longe", "tempestade que avança pro alvo", "urso") foram
+  // identificadas nos dados do PoB2 — ele confirma/corrige no próprio card.
+  if (cloudOK){
+    try {
+      const mr = await fetch(`${SYNC_URL}/migPoe2Chars.json`, { cache:"no-store" });
+      const done = mr.ok ? await mr.json() : null;
+      if (!done){
+        const g = J.find(x=>x && /^path of exile 2$/i.test((x.nome||"").trim()));
+        if (g && !Array.isArray(g.chars)){
+          if (!g.liga) g.liga = "Early Access";
+          g.runs = Array.isArray(g.runs) ? g.runs : [];
+          // a W2 já existe se ele deu ▶️ no Plano (nasceu com 0h, sem liga): ela vira a liga do 1.0 com as 2h de Shadow
+          let r = g.runs.findIndex(x=>x && /conquerors of wraeclast/i.test(x.liga||""));
+          if (r < 0) r = g.runs.findIndex(x=>x && !x.dlc && !x.liga && (x.enc==="#" || x.enc==="P"));
+          if (r < 0){ g.runs.push({ horas:0, enc:"#" }); r = g.runs.length - 1; }
+          const w = g.runs[r];
+          w.liga = "Conquerors of Wraeclast"; w.horas = Math.max(Number(w.horas)||0, 2); if (w.anoJog == null) w.anoJog = 2026;
+          const L1 = r + 1;
+          g.chars = [
+            { run:L1, classe:"Shadow",    asc:"",        skill:"",                     ate:"Ato 1" },
+            { run:0,  classe:"Monk",      asc:"Invoker", skill:"Falling Thunder",      ate:"Endgame", h:46 },
+            { run:0,  classe:"Monk",      asc:"Invoker", skill:"Falling Thunder",      ate:"Endgame" },
+            { run:0,  classe:"Sorceress", asc:"",        skill:"Ball Lightning",       ate:"Endgame" },
+            { run:0,  classe:"Sorceress", asc:"",        skill:"Ice Nova · Frost Bomb", ate:"Endgame" },
+            { run:0,  classe:"Druid",     asc:"",        skill:"Maul / Rampage (Bear)", ate:"Endgame" },
+            { run:0,  classe:"Ranger",    asc:"",        skill:"Ice Shot",             ate:"Campanha completa" },
+            { run:0,  classe:"Witch",     asc:"Lich",    skill:"",                     ate:"Ato 1" },
+          ];
+          saveJogos();
+        }
+        fetch(`${SYNC_URL}/migPoe2Chars.json`, { method:"PUT", body:"true" }).catch(()=>{});
+      }
+    } catch(e){}
+  }
   try { const r = await fetch(`${SYNC_URL}/_at.json`, { cache:"no-store" });
     const v = await r.json(); if (typeof v === "number") syncStamp = Math.max(syncStamp, v); } catch(e){}
   if (cloudOK) guardarStamp();
@@ -1347,6 +1446,130 @@ function gameEditor(g){
     </div>
   </div>`;
 }
+/* ---------- Path of Exile 2: personagens por liga (dez/2026) ----------
+   O Diogo: "PoE 2 é por personagem e liga". O card do PoE 2 mostra cada personagem (classe · ascendência, skill
+   principal, até onde chegou, horas) agrupado pela LIGA, que é a jogatina: W1 = Early Access (as 245h antigas),
+   W2 = Conquerors of Wraeclast (a liga do 1.0, 11/dez/2026). Nomes SEMPRE os oficiais, em inglês. Os retratos são os
+   da GGG que o Exile Compass já publica (../poe2-builds/img/asc/<nome>.webp); classe sem retrato (Shadow, Duelist, do
+   1.0) mostra a inicial. Dados: g.liga (liga da W1), g.runs[i].liga, g.chars = [{run, classe, asc, skill, ate, h?}] —
+   run = índice da jogatina (0 = W1); sem `h`, um personagem sozinho na liga usa as horas da jogatina. */
+const POE2_CLASSES = {
+  "Warrior":["Titan","Warbringer","Smith of Kitava"], "Ranger":["Deadeye","Pathfinder"],
+  "Huntress":["Amazon","Spirit Walker","Ritualist"], "Mercenary":["Tactician","Witchhunter","Gemling Legionnaire"],
+  "Monk":["Invoker","Acolyte of Chayula","Martial Artist"], "Sorceress":["Stormweaver","Chronomancer","Disciple of Varashta"],
+  "Witch":["Infernalist","Blood Mage","Lich","Abyssal Lich"], "Druid":["Oracle","Shaman"],
+  "Shadow":["Assassin","Infiltrator"], "Duelist":["Knight","Master-at-Arms"] };
+const POE2_ATE = ["Ato 1","Ato 2","Ato 3","Ato 4","Ato 5","Ato 6","Campanha completa","Endgame"];
+const POE2_RETRATOS = new Set(["abyssal-lich","acolyte-of-chayula","amazon","blood-mage","chronomancer","deadeye",
+  "disciple-of-varashta","druid","gemling-legionnaire","huntress","infernalist","invoker","lich","martial-artist",
+  "mercenary","monk","oracle","pathfinder","ranger","ritualist","shaman","smith-of-kitava","sorceress","spirit-walker",
+  "stormweaver","tactician","titan","warbringer","warrior","witch","witchhunter"]);
+const ehPoe2 = g => /path of exile 2/i.test((g && g.nome) || "");
+const slugPoe = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function retratoPoe(c){
+  for (const n of [c.asc, c.classe]){ const sl = slugPoe(n); if (sl && POE2_RETRATOS.has(sl)) return `../poe2-builds/img/asc/${sl}.webp`; }
+  return "";
+}
+function ligaRaw(g, i){ return ((i===0 ? g.liga : ((g.runs||[])[i-1]||{}).liga) || "").trim(); }
+function ligaDaRun(g, i){ return ligaRaw(g, i) || runLabels(g)[i] || "W"+(i+1); }
+// horas de um personagem: as dele; sem número, se for o único da liga, as da jogatina (sobem com o +1h)
+function horasChar(g, c){
+  if (c.h != null && c.h !== "") return Number(c.h) || 0;
+  const r = c.run || 0, mesmos = (g.chars||[]).filter(x=>(x.run||0)===r);
+  return mesmos.length===1 ? (runHoras(g)[r] || 0) : null;
+}
+let charsOpen = new Set();   // cards do PoE 2 com a lista de personagens aberta
+function avatarPoe(c, cls){
+  const src = retratoPoe(c);
+  return src ? `<span class="pcav ${cls||""}" style="background-image:url('${src}')" aria-hidden="true"></span>`
+             : `<span class="pcav pcini ${cls||""}" aria-hidden="true">${esc((c.classe||"?").slice(0,1))}</span>`;
+}
+function viewChars(g){
+  const C = (g.chars||[]).map((c,k)=>({c,k})), st = runStatus(g), hs = runHoras(g), aberto = charsOpen.has(g.id);
+  if (!C.length) return `<div class="pchars"><button type="button" class="pcstrip" data-charadd="${g.id}"><span class="pctxt"><b>＋ Personagens</b> · por liga</span></button></div>`;
+  const naRun = (c, e) => st[c.run||0] === e;
+  const atual = C.find(({c})=> naRun(c,"#"));
+  const strip = `<button type="button" class="pcstrip" data-charstoggle="${g.id}" aria-expanded="${aberto}">
+      <span class="pcavs">${C.slice(0,8).map(({c})=>avatarPoe(c, naRun(c,"#")?"on":"")).join("")}</span>
+      <span class="pctxt"><b>${C.length} personage${C.length>1?"ns":"m"}</b>${atual ? ` · jogando <b class="pcjog">${esc(atual.c.classe)}</b>` : ""}</span>
+      <span class="pcchev">${aberto ? "▾" : "▸"}</span></button>`;
+  if (!aberto) return `<div class="pchars">${strip}</div>`;
+  const ordem = { "Endgame":0, "Campanha completa":1 };
+  const runs = [...new Set(C.map(({c})=>c.run||0))].sort((a,b)=>b-a);       // liga mais nova em cima
+  const grupos = runs.map(r=>{
+    const doRun = C.filter(({c})=>(c.run||0)===r).sort((a,b)=>(ordem[a.c.ate]??2)-(ordem[b.c.ate]??2) || a.k-b.k);
+    const e = st[r];
+    return `<div class="pclh"><span>${esc(ligaDaRun(g,r))}</span><small class="num">${fmtH(hs[r]||0)}${e==="#"?" · jogando":e==="P"?" · pausada":""}</small></div>
+      ${doRun.map(({c,k})=>{ const h = horasChar(g,c);
+        const ate = c.ate||"—", cls = ate==="Endgame" ? "end" : ate==="Campanha completa" ? "camp" : "";
+        return `<button type="button" class="pcrow" data-charedit="${g.id}:${k}">${avatarPoe(c, e==="#"?"on":"")}
+          <span class="pcb"><b>${esc(c.classe||"—")}</b>${c.asc ? `<span class="pcasc"> · ${esc(c.asc)}</span>` : ""}
+            <small>${c.skill ? esc(c.skill) : "skill não anotada"}</small></span>
+          <span class="pcr"><span class="pcate ${cls}">${esc(ate)}</span><small class="num">${h!=null ? fmtH(h) : "— h"}</small></span>
+        </button>`; }).join("")}`;
+  }).join("");
+  return `<div class="pchars">${strip}<div class="pcpanel">${grupos}
+      <button type="button" class="pcadd" data-charadd="${g.id}">＋ Personagem</button></div></div>`;
+}
+/* ---------- modal do personagem (PoE 2) ---------- */
+let cEdit = null;   // { gid, k } — k null = novo
+function cFillAsc(sel){
+  const lst = POE2_CLASSES[$("#cClasse").value] || [];
+  const opts = ["", ...lst]; if (sel && !opts.includes(sel)) opts.push(sel);
+  $("#cAsc").innerHTML = opts.map(a=>`<option value="${esc(a)}">${a ? esc(a) : "Ainda não"}</option>`).join("");
+  $("#cAsc").value = sel || "";
+}
+function cHorasHint(){
+  const g = cEdit && J.find(x=>x.id===cEdit.gid); if (!g) return;
+  const r = Number($("#cRun").value), outros = (g.chars||[]).filter((x,i)=>(x.run||0)===r && i!==cEdit.k).length;
+  $("#cHoras").placeholder = outros ? "não sei" : `= jogatina (${fmtH(runHoras(g)[r]||0)})`;
+}
+function openChar(gid, k){
+  const g = J.find(x=>x.id===gid); if (!g) return;
+  cEdit = { gid, k };
+  const st = runStatus(g), lb = runLabels(g), n = nRuns(g);
+  const novo = { run: Math.max(st.lastIndexOf("#"), 0), classe:"", asc:"", skill:"", ate:"Ato 1" };
+  const c = (k!=null && g.chars && g.chars[k]) ? g.chars[k] : novo;
+  $("#cTitle").textContent = k!=null ? "Editar personagem" : "Novo personagem";
+  $("#cRun").innerHTML = Array.from({length:n}, (_,i)=>`<option value="${i}">${esc(ligaRaw(g,i) ? `${ligaRaw(g,i)} (${lb[i]})` : lb[i])}</option>`).join("");
+  $("#cRun").value = String(c.run||0);
+  $("#cLiga").value = ligaRaw(g, c.run||0);
+  $("#cClasse").innerHTML = `<option value="">—</option>` + Object.keys(POE2_CLASSES).map(x=>`<option>${x}</option>`).join("")
+    + ((c.classe && !POE2_CLASSES[c.classe]) ? `<option>${esc(c.classe)}</option>` : "");
+  $("#cClasse").value = c.classe || "";
+  cFillAsc(c.asc || "");
+  $("#cSkill").value = c.skill || "";
+  $("#cAte").innerHTML = POE2_ATE.map(a=>`<option>${a}</option>`).join("") + ((c.ate && !POE2_ATE.includes(c.ate)) ? `<option>${esc(c.ate)}</option>` : "");
+  $("#cAte").value = c.ate || "Ato 1";
+  $("#cHoras").value = (c.h != null && c.h !== "") ? c.h : "";
+  cHorasHint();
+  $("#cDel").style.display = k!=null ? "" : "none";
+  $("#cmodal").classList.remove("hidden");
+}
+function closeChar(){ $("#cmodal").classList.add("hidden"); cEdit = null; }
+$("#cCancel").addEventListener("click", closeChar);
+$("#cmodal").addEventListener("click", e=>{ if (e.target === $("#cmodal")) closeChar(); });
+$("#cClasse").addEventListener("change", ()=>cFillAsc(""));
+$("#cRun").addEventListener("change", ()=>{ const g = cEdit && J.find(x=>x.id===cEdit.gid); if (g) $("#cLiga").value = ligaRaw(g, Number($("#cRun").value)); cHorasHint(); });
+$("#cSave").addEventListener("click", ()=>{
+  const g = cEdit && J.find(x=>x.id===cEdit.gid); if (!g) return closeChar();
+  const r = Number($("#cRun").value) || 0;
+  const c = { run:r, classe:$("#cClasse").value, asc:$("#cAsc").value, skill:$("#cSkill").value.trim(), ate:$("#cAte").value };
+  const hv = $("#cHoras").value; if (hv !== "") c.h = Math.max(0, Math.round((Number(hv)||0)*2)/2);
+  const liga = $("#cLiga").value.trim();                       // o nome da liga mora na jogatina
+  if (r === 0){ if (liga) g.liga = liga; else delete g.liga; }
+  else if (g.runs && g.runs[r-1]){ if (liga) g.runs[r-1].liga = liga; else delete g.runs[r-1].liga; }
+  g.chars = Array.isArray(g.chars) ? g.chars : [];
+  if (cEdit.k != null && g.chars[cEdit.k]) g.chars[cEdit.k] = c; else g.chars.push(c);
+  charsOpen.add(g.id); closeChar(); saveJogos(); render();
+});
+$("#cDel").addEventListener("click", ()=>{
+  const g = cEdit && J.find(x=>x.id===cEdit.gid); if (!g || cEdit.k == null) return closeChar();
+  const c = g.chars[cEdit.k];
+  if (!confirm(`Tirar ${c && c.classe ? c.classe : "este personagem"} da lista?`)) return;
+  g.chars.splice(cEdit.k, 1); closeChar(); saveJogos(); render();
+});
+
 function gameCard(g){
   const c = VC[g.v];
   const th = totalHoras(g), open = openGame===g.id;
@@ -1361,6 +1584,7 @@ function gameCard(g){
         ${resumoJogatinas(g)}
       </div>
     </div>
+    ${ehPoe2(g) ? viewChars(g) : ""}
     ${open ? gameEditor(g) : ""}
   </div>`;
 }
@@ -2138,6 +2362,13 @@ document.addEventListener("click", e=>{
     // quem acabei de começar é o que estou jogando: vai pro topo da fila (a agenda dá as horas pra ele primeiro)
     P.splice(i,1); P.unshift(p);
     saveJogos(); savePlano(); render(); window.scrollTo({top:0}); return; }
+  // ---- PoE 2: personagens por liga ----
+  const pct = e.target.closest("[data-charstoggle]");
+  if (pct){ const id = Number(pct.dataset.charstoggle); charsOpen.has(id) ? charsOpen.delete(id) : charsOpen.add(id); render(); return; }
+  const pce = e.target.closest("[data-charedit]");
+  if (pce){ const [gid, k] = pce.dataset.charedit.split(":").map(Number); openChar(gid, k); return; }
+  const pca = e.target.closest("[data-charadd]");
+  if (pca){ openChar(Number(pca.dataset.charadd), null); return; }
   // ---- card = editor inline ----
   const ct = e.target.closest("[data-cardtoggle]");
   if (ct){ const id=Number(ct.dataset.cardtoggle); openGame = (openGame===id)?null:id; render();
@@ -2157,7 +2388,9 @@ document.addEventListener("click", e=>{
     if (r){ if (r.dlc) delete r.dlc; else r.dlc = true; saveJogosQuiet(); render(); } return; }
   const gd = e.target.closest("[data-grundel]");
   if (gd){ const card=gd.closest(".game"); const g=J.find(x=>x.id===Number(card.dataset.gid));
-    if (g && g.runs){ g.runs.splice(Number(gd.dataset.grundel),1); if(!g.runs.length) delete g.runs; saveJogosQuiet(); render(); } return; }
+    if (g && g.runs){ const ri = Number(gd.dataset.grundel); g.runs.splice(ri,1); if(!g.runs.length) delete g.runs;
+      (g.chars||[]).forEach(c=>{ const r = c.run||0; if (r === ri+1) c.run = 0; else if (r > ri+1) c.run = r-1; });
+      saveJogosQuiet(); render(); } return; }
   const ex = e.target.closest("[data-excluir]");
   if (ex){ const g = J.find(x=>String(x.id)===ex.dataset.excluir);
     if (g && confirm(`Excluir "${g.nome}" da biblioteca?`)){ J = J.filter(x=>x.id!==g.id); if(openGame===g.id) openGame=null; saveJogos(); render(); }

@@ -182,6 +182,24 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
     Plano pro **📥 backlog pausa** a jogatina "jogando" do jogo (`pausarJogo(pjogoDoItem(p))` — liga por jid
     ou nome, mesmo sem ▶️); o **▶️ retoma** a jogatina pausada em vez de abrir outra. Migração única
     `migBacklogPausa` pausou o que já estava no backlog (ex.: FF Resonance).
+- 🧙 **Path of Exile 2 — personagens por liga (dez/2026):** o Diogo: *"PoE 2 é por personagem e liga"*. O card do
+  PoE 2 (`ehPoe2(g)`, só ele) tem uma faixa com os **retratos** dos personagens ("8 personagens · jogando Shadow") que
+  abre (`charsOpen`, `data-charstoggle`) o painel **agrupado por liga** (a mais nova em cima): retrato, **Classe ·
+  Ascendência**, skill principal, selo de até onde chegou (Endgame dourado · Campanha completa verde · Ato N) e horas.
+  **Liga = jogatina:** `g.liga` = liga da W1 (**Early Access**, as 245h antigas) e `g.runs[i].liga` (W2 = **Conquerors
+  of Wraeclast**, a liga do **1.0**, lançado em 11/dez/2026). `g.chars = [{run, classe, asc, skill, ate, h?}]` (`run` =
+  índice da jogatina, 0 = W1); sem `h`, personagem sozinho na liga usa as horas da jogatina (`horasChar` — o Shadow sobe
+  com o +1h). Tocar num personagem abre o modal `#cmodal` (`openChar`: jogatina + nome da liga, classe, ascendência,
+  skill, até onde, horas; Excluir); "＋ Personagem" (`data-charadd`). ⚠️ **Nomes SEMPRE os oficiais, em inglês**
+  (pedido dele): classe "Sorceress" (não "Sorcerer"), skills como no PoB2/jogo. Classes/ascendências em `POE2_CLASSES`
+  (1.0: Shadow = Assassin/Infiltrator; Duelist = Knight/Master-at-Arms). Retratos = os da GGG do Exile Compass
+  (`../poe2-builds/img/asc/<slug>.webp`, `POE2_RETRATOS`); sem retrato (Shadow/Duelist) mostra a inicial. Apagar uma
+  jogatina remaneja o `run` dos personagens. Migração única **`migPoe2Chars`**: liga da W1 = Early Access; a W2 aberta
+  pelo ▶️ do Plano (0h, sem liga) virou Conquerors of Wraeclast com 2h; 8 personagens: Shadow (1.0, Ato 1) · Monk
+  Invoker Falling Thunder 46h · Monk Invoker Falling Thunder · Sorceress Ball Lightning · Sorceress Ice Nova + Frost
+  Bomb · Druid Maul/Rampage (Bear) · Ranger Ice Shot (campanha completa) · Witch Lich (Ato 1) — os do Early Access no
+  Endgame. Skills que ele descreveu sem nome ("raio de longe" = Falling Thunder, "tempestade que avança pro alvo" = Ball
+  Lightning, "urso" = Maul/Rampage) foram deduzidas dos dados do PoB2 e ele confirma/corrige no card.
 - **Ano jogado (`g.anoJog` / `run.anoJog`):** ano em que cada jogatina foi jogada — **diferente do ano de
   lançamento** (`g.ano`), pois dá pra rejogar o mesmo jogo em anos distintos (ex.: Death Stranding 2 —
   W1 num ano, W2 em 2026). Editável no card (campo "🎮 Joguei em (ano)" p/ o W1 + input de ano em cada
