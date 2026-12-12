@@ -144,7 +144,8 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   e dentro de cada veredicto mais horas primeiro** — `ordem = "veredicto"`, nov/2026; **MMO (FFXIV) vai pro fim do
   seu veredicto**, `ehMMO(g)` = "MMO" no gênero/nome — as 1.500h dele não se comparam) ·
   📊 Estatísticas (distribuição, tempo total jogado, top horas com filtro por veredicto, por gênero,
-  motivos de drop) · 🗓 Plano (a aba se chamava "Plano 2026" até nov/2026; o plano vai até dez/2027).
+  motivos de drop) · 🗓 Plano (a aba se chamava "Plano 2026" até nov/2026; o plano vai até dez/2027) ·
+  ⚔️ **PoE 2** (dez/2026: personagens do Path of Exile 2 por liga — ver abaixo).
 - **PWA:** instalável (manifest + `sw.js` network-first) e abre offline; ícones `icon-192/512.png`
   gerados por canvas. Menu **⋯** no cabeçalho = backup exportar/importar (`.json` com jogos + plano — desde
   nov/2026 o plano vai inteiro: itens, semanas ajustadas, legado por mês e a rotina em fases; antes só os itens).
@@ -182,10 +183,12 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
     Plano pro **📥 backlog pausa** a jogatina "jogando" do jogo (`pausarJogo(pjogoDoItem(p))` — liga por jid
     ou nome, mesmo sem ▶️); o **▶️ retoma** a jogatina pausada em vez de abrir outra. Migração única
     `migBacklogPausa` pausou o que já estava no backlog (ex.: FF Resonance).
-- 🧙 **Path of Exile 2 — personagens por liga (dez/2026):** o Diogo: *"PoE 2 é por personagem e liga"*. O card do
-  PoE 2 (`ehPoe2(g)`, só ele) tem uma faixa com os **retratos** dos personagens ("8 personagens · jogando Shadow") que
-  abre (`charsOpen`, `data-charstoggle`) o painel **agrupado por liga** (a mais nova em cima): retrato, **Classe ·
-  Ascendência**, skill principal, selo de até onde chegou (Endgame dourado · Campanha completa verde · Ato N) e horas.
+- 🧙 **Path of Exile 2 — personagens por liga (dez/2026), na ABA PRÓPRIA ⚔️ PoE 2** (`viewPoe2`; *"deixe numa aba
+  separada pq tem muita informação"*): topo com o jogo (horas totais · personagens · quantos no endgame) e **uma seção
+  por liga** (a mais nova em cima): retrato, **Classe · Ascendência**, skill principal, selo de até onde chegou
+  (Endgame dourado · Campanha completa verde · Ato N) e horas (`charRow`); a liga em andamento tem borda verde e
+  **"+1h nesta liga"** (`data-runmais="gid:run"`, soma na jogatina). No card da aba Jogos sobra só a **faixa de
+  retratos** ("8 personagens · jogando Shadow ›", `viewChars`) que leva pra aba (`data-poe2tab`).
   **Liga = jogatina:** `g.liga` = liga da W1 (**Early Access**, as 245h antigas) e `g.runs[i].liga` (W2 = **Conquerors
   of Wraeclast**, a liga do **1.0**, lançado em 11/dez/2026). `g.chars = [{run, classe, asc, skill, ate, h?}]` (`run` =
   índice da jogatina, 0 = W1); sem `h`, personagem sozinho na liga usa as horas da jogatina (`horasChar` — o Shadow sobe

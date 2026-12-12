@@ -303,13 +303,8 @@ details.sec>summary:active{background:var(--surface2)}
 .pctxt b{color:var(--ink);font-weight:800}
 .pctxt .pcjog{color:var(--mb)}
 .pcchev{flex:0 0 auto;color:var(--muted);font-size:.8rem}
-.pcpanel{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:2px 12px 10px;background:var(--surface);animation:fadeUp .18s ease}
-.pclh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:12px 0 2px;font-size:.6rem;font-weight:800;
-  letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.pclh span{color:var(--accent)}
 .pcrow{display:flex;align-items:center;gap:11px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);
   font:inherit;text-align:left;padding:9px 0;cursor:pointer}
-.pclh+.pcrow{border-top:0}
 .pcrow:active{opacity:.7}
 .pcrow .pcav{width:42px;height:42px;font-size:1rem}
 .pcrow .pcav.on{box-shadow:0 0 0 2px var(--mb)}
@@ -325,6 +320,15 @@ details.sec>summary:active{background:var(--surface2)}
 .pcadd{display:block;width:100%;margin-top:8px;border:1px dashed var(--line);background:none;color:var(--accent);font:inherit;
   font-size:.76rem;font-weight:800;padding:9px;border-radius:10px;cursor:pointer}
 .cdel{color:var(--mr)!important}
+.p2top{padding:13px 14px 12px;margin-top:4px}
+.p2tit{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.p2tit b{font-size:1.05rem;font-weight:800}
+.p2top .ptot3 .sb b{color:var(--ink)}
+.p2lh{font-size:.66rem;color:var(--muted);font-weight:800;white-space:nowrap}
+.p2liga{padding:4px 14px 10px}
+.p2liga.on{border-color:var(--mb)}
+.p2liga .pcrow:first-child{border-top:0}
+.p2mais{display:block;width:100%;margin-top:8px;padding:11px}
 
 /* ---------- plano ---------- */
 .pbtn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);width:30px;height:30px;
@@ -1271,7 +1275,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) conf
 window.addEventListener("online", conferirNuvem);
 
 /* ---------- estado da UI ---------- */
-const TABS = [["jogos","Jogos","🎮"],["stats","Estatísticas","📊"],["plano","Plano","🗓"]];
+const TABS = [["jogos","Jogos","🎮"],["stats","Estatísticas","📊"],["plano","Plano","🗓"],["poe2","PoE 2","⚔️"]];
 let tab = "jogos";
 const fStatus = new Set();   // multi: S, N, #
 const fVer = new Set();      // multi: veredictos
@@ -1478,38 +1482,58 @@ function horasChar(g, c){
   const r = c.run || 0, mesmos = (g.chars||[]).filter(x=>(x.run||0)===r);
   return mesmos.length===1 ? (runHoras(g)[r] || 0) : null;
 }
-let charsOpen = new Set();   // cards do PoE 2 com a lista de personagens aberta
 function avatarPoe(c, cls){
   const src = retratoPoe(c);
   return src ? `<span class="pcav ${cls||""}" style="background-image:url('${src}')" aria-hidden="true"></span>`
              : `<span class="pcav pcini ${cls||""}" aria-hidden="true">${esc((c.classe||"?").slice(0,1))}</span>`;
 }
+// card da aba Jogos: só a faixa de retratos ("8 personagens · jogando Shadow ›") — o detalhe fica na aba PoE 2
+// (dez/2026: "deixe numa aba separada pq tem muita informação")
 function viewChars(g){
-  const C = (g.chars||[]).map((c,k)=>({c,k})), st = runStatus(g), hs = runHoras(g), aberto = charsOpen.has(g.id);
-  if (!C.length) return `<div class="pchars"><button type="button" class="pcstrip" data-charadd="${g.id}"><span class="pctxt"><b>＋ Personagens</b> · por liga</span></button></div>`;
-  const naRun = (c, e) => st[c.run||0] === e;
-  const atual = C.find(({c})=> naRun(c,"#"));
-  const strip = `<button type="button" class="pcstrip" data-charstoggle="${g.id}" aria-expanded="${aberto}">
-      <span class="pcavs">${C.slice(0,8).map(({c})=>avatarPoe(c, naRun(c,"#")?"on":"")).join("")}</span>
-      <span class="pctxt"><b>${C.length} personage${C.length>1?"ns":"m"}</b>${atual ? ` · jogando <b class="pcjog">${esc(atual.c.classe)}</b>` : ""}</span>
-      <span class="pcchev">${aberto ? "▾" : "▸"}</span></button>`;
-  if (!aberto) return `<div class="pchars">${strip}</div>`;
+  const C = g.chars || [], st = runStatus(g), atual = C.find(c=> st[c.run||0]==="#");
+  return `<div class="pchars"><button type="button" class="pcstrip" data-poe2tab="1">
+      ${C.length ? `<span class="pcavs">${C.slice(0,8).map(c=>avatarPoe(c, st[c.run||0]==="#"?"on":"")).join("")}</span>` : ""}
+      <span class="pctxt"><b>${C.length ? `${C.length} personage${C.length>1?"ns":"m"}` : "Personagens"}</b>${atual ? ` · jogando <b class="pcjog">${esc(atual.classe)}</b>` : ""}</span>
+      <span class="pcchev">›</span></button></div>`;
+}
+// uma linha de personagem: retrato · Classe · Ascendência · skill · até onde · horas (toque = editar)
+function charRow(g, c, k, jog){
+  const h = horasChar(g, c), ate = c.ate || "—", cls = ate==="Endgame" ? "end" : ate==="Campanha completa" ? "camp" : "";
+  return `<button type="button" class="pcrow" data-charedit="${g.id}:${k}">${avatarPoe(c, jog?"on":"")}
+    <span class="pcb"><b>${esc(c.classe||"—")}</b>${c.asc ? `<span class="pcasc"> · ${esc(c.asc)}</span>` : ""}
+      <small>${c.skill ? esc(c.skill) : "skill não anotada"}</small></span>
+    <span class="pcr"><span class="pcate ${cls}">${esc(ate)}</span><small class="num">${h!=null ? fmtH(h) : "— h"}</small></span>
+  </button>`;
+}
+/* ---------- aba PoE 2 (dez/2026) ---------- */
+// O jogo no topo (horas · personagens · quantos chegaram no endgame) e uma seção por LIGA, a mais nova em cima.
+// A liga em andamento tem o +1h (soma na jogatina dela). Toque num personagem = editar; ＋ Personagem no fim.
+function viewPoe2(){
+  const g = J.find(ehPoe2);
+  if (!g) return `<p class="lead" style="margin:18px 4px">Path of Exile 2 não está na biblioteca.</p>`;
+  const C = (g.chars||[]).map((c,k)=>({c,k})), st = runStatus(g), hs = runHoras(g), lb = runLabels(g);
+  const endg = C.filter(({c})=>c.ate==="Endgame").length;
+  const topo = `<div class="card p2top">
+      <div class="p2tit"><b>Path of Exile 2</b>${vpill(g.v)}</div>
+      <div class="ptot3 num">
+        <div><b>${fmtH(totalHoras(g))}</b><small>no total</small></div>
+        <div><b>${C.length}</b><small>${C.length===1?"personagem":"personagens"}</small></div>
+        <div><b>${endg}</b><small>no endgame</small></div>
+      </div></div>`;
   const ordem = { "Endgame":0, "Campanha completa":1 };
-  const runs = [...new Set(C.map(({c})=>c.run||0))].sort((a,b)=>b-a);       // liga mais nova em cima
-  const grupos = runs.map(r=>{
+  const ligas = lb.map((l,i)=> l==="DLC" ? -1 : i).filter(i=> i >= 0).reverse();     // DLC não é liga
+  const secs = ligas.map(r=>{
     const doRun = C.filter(({c})=>(c.run||0)===r).sort((a,b)=>(ordem[a.c.ate]??2)-(ordem[b.c.ate]??2) || a.k-b.k);
-    const e = st[r];
-    return `<div class="pclh"><span>${esc(ligaDaRun(g,r))}</span><small class="num">${fmtH(hs[r]||0)}${e==="#"?" · jogando":e==="P"?" · pausada":""}</small></div>
-      ${doRun.map(({c,k})=>{ const h = horasChar(g,c);
-        const ate = c.ate||"—", cls = ate==="Endgame" ? "end" : ate==="Campanha completa" ? "camp" : "";
-        return `<button type="button" class="pcrow" data-charedit="${g.id}:${k}">${avatarPoe(c, e==="#"?"on":"")}
-          <span class="pcb"><b>${esc(c.classe||"—")}</b>${c.asc ? `<span class="pcasc"> · ${esc(c.asc)}</span>` : ""}
-            <small>${c.skill ? esc(c.skill) : "skill não anotada"}</small></span>
-          <span class="pcr"><span class="pcate ${cls}">${esc(ate)}</span><small class="num">${h!=null ? fmtH(h) : "— h"}</small></span>
-        </button>`; }).join("")}`;
+    const e = st[r], jog = e==="#";
+    if (!doRun.length && !jog) return "";
+    return `<div class="sechead"><h2>${esc(ligaDaRun(g,r))}</h2><span class="p2lh num">${fmtH(hs[r]||0)}${jog?" · jogando":e==="P"?" · pausada":""}</span></div>
+      <div class="card p2liga${jog?" on":""}">
+        ${doRun.length ? doRun.map(({c,k})=>charRow(g, c, k, jog)).join("") : `<p class="lead" style="margin:4px 0">Nenhum personagem anotado nesta liga.</p>`}
+        ${jog ? `<button type="button" class="pact pri p2mais" data-runmais="${g.id}:${r}">+1h nesta liga</button>` : ""}
+      </div>`;
   }).join("");
-  return `<div class="pchars">${strip}<div class="pcpanel">${grupos}
-      <button type="button" class="pcadd" data-charadd="${g.id}">＋ Personagem</button></div></div>`;
+  return topo + secs + `<button type="button" class="pcadd" data-charadd="${g.id}" style="margin-top:12px">＋ Personagem</button>
+    <div class="wknote" style="margin:8px 6px 0">Toque num personagem pra editar. Nomes oficiais, em inglês.</div>`;
 }
 /* ---------- modal do personagem (PoE 2) ---------- */
 let cEdit = null;   // { gid, k } — k null = novo
@@ -1561,7 +1585,7 @@ $("#cSave").addEventListener("click", ()=>{
   else if (g.runs && g.runs[r-1]){ if (liga) g.runs[r-1].liga = liga; else delete g.runs[r-1].liga; }
   g.chars = Array.isArray(g.chars) ? g.chars : [];
   if (cEdit.k != null && g.chars[cEdit.k]) g.chars[cEdit.k] = c; else g.chars.push(c);
-  charsOpen.add(g.id); closeChar(); saveJogos(); render();
+  closeChar(); saveJogos(); render();
 });
 $("#cDel").addEventListener("click", ()=>{
   const g = cEdit && J.find(x=>x.id===cEdit.gid); if (!g || cEdit.k == null) return closeChar();
@@ -2008,7 +2032,7 @@ function viewSheet(){
 }
 
 /* ---------- render ---------- */
-const VIEWS = {jogos:viewJogos, stats:viewStats, plano:viewPlano};
+const VIEWS = {jogos:viewJogos, stats:viewStats, plano:viewPlano, poe2:viewPoe2};
 let _lastTab = null;
 function render(){
   if (bootOk && cloudOK && ensureSemBase()) savePlano(true);
@@ -2363,8 +2387,11 @@ document.addEventListener("click", e=>{
     P.splice(i,1); P.unshift(p);
     saveJogos(); savePlano(); render(); window.scrollTo({top:0}); return; }
   // ---- PoE 2: personagens por liga ----
-  const pct = e.target.closest("[data-charstoggle]");
-  if (pct){ const id = Number(pct.dataset.charstoggle); charsOpen.has(id) ? charsOpen.delete(id) : charsOpen.add(id); render(); return; }
+  if (e.target.closest("[data-poe2tab]")){ tab = "poe2"; render(); window.scrollTo({top:0}); return; }
+  const prm = e.target.closest("[data-runmais]");
+  if (prm){ const [gid, r] = prm.dataset.runmais.split(":").map(Number), g = J.find(x=>x.id===gid);
+    if (g){ if (r === 0) g.horas = (Number(g.horas)||0) + 1; else if (g.runs && g.runs[r-1]) g.runs[r-1].horas = (Number(g.runs[r-1].horas)||0) + 1;
+      saveJogos(); render(); } return; }
   const pce = e.target.closest("[data-charedit]");
   if (pce){ const [gid, k] = pce.dataset.charedit.split(":").map(Number); openChar(gid, k); return; }
   const pca = e.target.closest("[data-charadd]");
