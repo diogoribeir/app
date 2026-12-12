@@ -192,7 +192,11 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   **Liga = jogatina:** `g.liga` = liga da W1 (**Early Access**, as 245h antigas) e `g.runs[i].liga` (W2 = **Conquerors
   of Wraeclast**, a liga do **1.0**, lançado em 11/dez/2026). `g.chars = [{run, classe, asc, skill, ate, h?}]` (`run` =
   índice da jogatina, 0 = W1); sem `h`, personagem sozinho na liga usa as horas da jogatina (`horasChar` — o Shadow sobe
-  com o +1h). Tocar num personagem abre o modal `#cmodal` (`openChar`: jogatina + nome da liga, classe, ascendência,
+  com o +1h). ⚠️ **As horas têm que conversar com o Plano** (dez/2026: *"se eu colocar 4 horas vai aparecer no plano?"*):
+  o Plano, a semana e a aba Jogos leem as horas da **jogatina**. No modal, o campo "Horas no total" de um personagem
+  **sozinho na liga** grava na jogatina (`setRunHoras`, sem `h` próprio); com mais de um na liga, cada um tem `h` e, se a
+  liga está em andamento, a diferença entra também no total da liga; liga antiga (Early Access) = só detalhe. Migração
+  única **`migPoe2Horas`**: o Shadow tinha 3h só no personagem (liga com 2h) → a liga ficou com 3h. Tocar num personagem abre o modal `#cmodal` (`openChar`: jogatina + nome da liga, classe, ascendência,
   skill, até onde, horas; Excluir); "＋ Personagem" (`data-charadd`). ⚠️ **Nomes SEMPRE os oficiais, em inglês**
   (pedido dele): classe "Sorceress" (não "Sorcerer"), skills como no PoB2/jogo. Classes/ascendências em `POE2_CLASSES`
   (1.0: Shadow = Assassin/Infiltrator; Duelist = Knight/Master-at-Arms). Retratos = os da GGG do Exile Compass
