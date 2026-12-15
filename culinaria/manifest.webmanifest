@@ -1,0 +1,16 @@
+{
+  "name": "Nossa Mesa — Di & Tati",
+  "short_name": "Nossa Mesa",
+  "description": "Restaurantes do casal: notas de sabor, preço e serviço, diário de visitas e ranking do casal e de cada um.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6F1",
+  "theme_color": "#B23E14",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

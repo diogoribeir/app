@@ -84,6 +84,10 @@ Estas regras mantêm o funcionamento dos apps mas bloqueiam os piores abusos:
       "lingo-dt2026": {
         ".write": "newData.exists()",
         ".validate": "newData.isString() || newData.hasChildren()"
+      },
+      "culinaria-dt2026": {
+        ".write": "newData.exists()",
+        ".validate": "newData.isString() || newData.hasChildren()"
       }
     },
     ".read": false,
@@ -91,6 +95,11 @@ Estas regras mantêm o funcionamento dos apps mas bloqueiam os piores abusos:
   }
 }
 ```
+
+> ⚠️ Nestas regras **só grava quem está listado**: todo app novo precisa entrar aqui (ex.: Nossa Mesa,
+> `culinaria-dt2026`, dez/2026). Excluir uma visita (DELETE em `visitas/<id>`) continua liberado — `newData.exists()`
+> olha o nó do app inteiro, que segue existindo. Os nós do Placar (`casal-<hash>`) não estão listados: conferir antes
+> de aplicar.
 
 ### O que muda com essas regras
 - ✅ Os apps continuam funcionando normalmente

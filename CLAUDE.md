@@ -1,6 +1,6 @@
 # Guia dos Apps — Di & Tati (leia isto primeiro)
 
-Este repositório hospeda **6 apps** do casal Di (Diogo) & Tati, publicados juntos no GitHub Pages.
+Este repositório hospeda **7 apps** do casal Di (Diogo) & Tati, publicados juntos no GitHub Pages.
 (O App 2 — 📊 Roteiro Paris, o do Diogo, `roteiro-paris/` — foi **removido em ago/2026**; segue no
 histórico do git. Não confundir com o App 3 — ✈️ Paris Trip Planner, o da Tati, `paris-planner/`.)
 Este arquivo é o contexto completo para qualquer sessão nova do Claude: estrutura, Firebase,
@@ -29,6 +29,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   aba **Actions → "Publicar apps no GitHub Pages" → Run workflow**).
 - Ele monta o site assim: raiz → `home/` (página inicial com a lista de apps) · `/dias-sem-doenca/` →
   `dias-sem-doenca/` · `/paris-planner/` → `paris-planner/` · `/perfil-gamer/` → `perfil-gamer/` · `/poe2-builds/` → `poe2-builds/` ·
+  `/culinaria/` → `culinaria/` ·
   `/lingo/` → build estático de `lingo-src/` (Next.js exportado; o workflow roda `npm ci && npm run build`
   com `NEXT_PUBLIC_BASE_PATH=/app/lingo` e copia `lingo-src/out/`).
 - Fluxo de trabalho do Claude: **branch → commit → push → PR → merge no `master`** (o Diogo autoriza o
@@ -556,6 +557,48 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   Firebase** (`route(/firebaseio/, abort)`) para não sujar os dados reais; OCR testado com print sintético gerado no
   Chromium (o navegador de teste precisa do proxy do ambiente para baixar o Tesseract).
 
+## App 9 — 🍽️ Nossa Mesa (Di & Tati) — *restaurantes do casal*
+- **URL:** https://diogoribeir.github.io/app/culinaria/
+- **Pasta:** `culinaria/` — HTML/CSS/JS puro, PWA (manifest + `sw.js` rede-primeiro). 4 abas na barra inferior:
+  🏆 **Ranking** · 📖 **Diário** · 🔖 **Quero ir** · ⚙ **Ajustes**, e o botão flutuante **＋ Visita** (ação principal;
+  na aba Quero ir ele vira **＋ Lugar** — sem botão repetido em cada card, o "Fomos! Registrar visita" fica no painel do lugar).
+  Identidade própria (não segue os outros apps): tons de terracota/creme, títulos em serifa do sistema.
+- **Régua (pedido do Diogo, dez/2026):** cada pessoa dá nota **0 a 5** (inteiros, controle de 6 botões) em **Sabor,
+  Preço, Serviço**. Nota = média ponderada pelos **pesos** (padrão **5 · 3 · 2** = 50% · 30% · 20%: *"o sabor vale
+  mais, preço, serviço"*), **ajustáveis** em Ajustes (− / + mexe no peso interno 0–10, a tela mostra só o **%** — um "5" ao lado de "50%" parecia
+  nota; exemplo calculado). Critério sem nota
+  (ex.: delivery sem serviço) fica fora da conta e os pesos dos outros se renormalizam (`notaPonderada`). Preço = custo-benefício
+  (5 = vale cada real).
+- **Experiência da vez = VISITA** (`visitas/<id>`: `rid`, `data`, `quem:{di,tati}`, `notas:{di:{sabor,preco,servico}, tati:{…}}`,
+  `gasto`, `pedidos`, `obs`). A nota de um restaurante junta todas as visitas de cada pessoa (`resumoPessoa`): média
+  simples ou, com **"Recentes pesam mais"** ligado (`config.recentes`), cada visita mais antiga vale 70% da seguinte
+  (`DECAIMENTO`). **Calibrar:** no formulário, ao escolher uma nota aparece *"Também 4: X, Y"* (outros lugares em que a
+  mesma pessoa deu a mesma nota naquele critério, `mesmaNota`) e *"Última vez aqui: …"*.
+- **Rankings:** segmentado **Casal · Di · Tati** (`ui.quem`, lembrado no aparelho). Casal = média das notas dos dois
+  (se só um avaliou, vale a dele/dela com o aviso "só X deu nota"). Busca + painel **Filtros** recolhível (cozinha,
+  reserva, ordenar por nota/sabor/preço/serviço/visitas/recente) que só aparece com ≥ 4 restaurantes; empate = mesma posição.
+  Restaurante com visita mas sem nota da pessoa vai pra lista "Sem nota de X" embaixo. Nota sem algum critério ganha o
+  selo **"sem preço e serviço"** no card (senão um lugar só com Sabor ficava em 1º sem ninguém perceber).
+- **Restaurante** (`restaurantes/<id>`): nome, cozinha (sugestões `COZINHAS` + as já usadas), bairro, **`reserva`
+  (check "Precisa de reserva")** + `comoReservar`, `link` (só http/https, normalizado), `obs`. Sem visita = aparece em
+  **Quero ir**; restaurante novo também nasce direto no formulário de visita (digitando o nome).
+- **Tema:** Automático · Claro · Escuro (Ajustes, e o botão ☾/☀ no topo troca direto), guardado só no aparelho
+  (`culinaria:tema`), resolvido num `<script>` no `<head>` antes de pintar. **Contraste medido**: todo texto ≥ 4,5:1
+  nos dois temas (o teste com Playwright audita os elementos renderizados — manter isso ao mexer em cor).
+- **Sincronização:** Realtime Database via REST (Receita 1), nó **`planos/culinaria-dt2026`** — sem login, a Tati usa
+  pelo mesmo link. **Uma chave por restaurante e por visita**; editar uma visita grava só o que mudou com **PATCH
+  multi-caminho** (`notas/di` separado de `notas/tati`), então os dois podem dar nota na mesma visita ao mesmo tempo
+  sem um apagar o do outro. Toda edição passa por `mutate(ops)` → aplica local + **outbox** (`culinaria:outbox`, ordem
+  preservada) + `flush()`; `pull()` baixa o nó inteiro e reaplica o que ainda está na fila; carimbo `_at` (compara com
+  `!==`, não `>`, pra não depender do relógio dos celulares); polling a cada 8 s + ao voltar pro app + evento `online`.
+  `config` (pesos, nomes, recentes) é compartilhado. Desfazer (15 s) ao excluir visita/restaurante. Backup
+  exportar/importar `.json` em Ajustes.
+- **Edição:** direto nos arquivos da pasta. **Subir `CACHE` no `sw.js`** (`"culinaria-vN"`) ao mexer em qualquer arquivo.
+  Ícones em `culinaria/icons/` (prato + garfo e faca em terracota), gerados via Chromium headless. Testar com o Firebase
+  **simulado em memória** (`route(/firebaseio/)` com GET/PUT/PATCH/DELETE) e dois contextos (Di e Tati) ao mesmo tempo.
+- **Agente de design:** `.claude/agents/design-mobile.md` (layout e experiência no celular, claro/escuro legíveis,
+  checklist com screenshots) — usar ao criar/redesenhar telas deste e dos outros apps.
+
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887
 - **Config web** (pública por design — a segurança vem das regras/login):
@@ -588,4 +631,6 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   quando estiver no ar. Confirmar `conclusion: success` no workflow antes de dizer que subiu.
 - **Paris:** só resta o `paris-planner` (o da Tati, React, conteúdo vem do artifact dela). O antigo
   `roteiro-paris` (o do Diogo) foi removido — não recriar sem o Diogo pedir.
+- **Design de tela nova:** seguir o agente `.claude/agents/design-mobile.md` (padrões conhecidos, tela enxuta,
+  contraste ≥ 4,5:1 medido em claro e escuro, alvos ≥ 44px, screenshots a 390px antes de entregar).
 - Commits em inglês; interface e conversa em **português (BR)**.
