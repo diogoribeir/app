@@ -436,25 +436,22 @@ function renderRankTools(qtd) {
 }
 function cardRanking(x, pos) {
   const { r, res } = x;
-  const meta = metaRest(r);
-  const crits = CRITERIOS.map((c) => {
-    const v = res.crit[c.k];
-    const w = typeof v === "number" ? Math.round((v / 5) * 100) : 0;
-    return `<span class="crit"><span class="cl">${c.nome}<b>${fmtNota(v)}</b></span><span class="bar"><i style="width:${w}%"></i></span></span>`;
-  }).join("");
-  const foot = [];
-  if (r.reserva) foot.push(`<span class="tag res">${icon("i-cal")}Reserva</span>`);
+  // reserva é atributo do lugar: vai na linha de meta; o ícone separa (sem "·" sobrando se a linha quebrar)
+  const meta = [esc(metaRest(r)), r.reserva ? `<span class="nw">${icon("i-cal")}Reserva</span>` : ""].filter(Boolean).join("\u2002");
+  // critérios só com números: o terracota fica reservado para ação e a nota é o bloco de cor do card
+  const crits = CRITERIOS.map((c) => `<span class="crit"><span class="cl">${c.nome}<b>${fmtNota(res.crit[c.k])}</b></span></span>`).join("");
   const falta = CRITERIOS.filter((c) => res.crit[c.k] == null).map((c) => c.nome.toLowerCase());
-  if (falta.length) foot.push(`<span class="tag warn">sem ${falta.join(" e ")}</span>`);
-  foot.push(`<span>${res.n} ${res.n === 1 ? "visita" : "visitas"}</span>`);
+  const foot = [`${res.n} ${res.n === 1 ? "visita" : "visitas"}`];
   if (ui.quem === "casal") {
-    if (res.so) foot.push(`<span>só ${esc(nomeDe(res.so))} deu nota</span>`);
-    else foot.push(`<span class="num">${esc(nomeDe("di"))} ${fmtNota(res.por.di.nota)} · ${esc(nomeDe("tati"))} ${fmtNota(res.por.tati.nota)}</span>`);
+    foot.push(res.so ? `só ${esc(nomeDe(res.so))} deu nota`
+      : `${esc(nomeDe("di"))} ${fmtNota(res.por.di.nota)} · ${esc(nomeDe("tati"))} ${fmtNota(res.por.tati.nota)}`);
   }
   return `<li><button class="rcard" type="button" data-rest="${esc(r.id)}">` +
     `<span class="pos${pos <= 3 ? " p" + pos : ""}">${pos}</span>` +
-    `<span class="rmain"><span class="rname">${esc(r.nome)}</span>${meta ? `<span class="rmeta">${esc(meta)}</span>` : ""}` +
-    `<span class="crits">${crits}</span><span class="rfoot">${foot.join("")}</span></span>` +
+    `<span class="rmain"><span class="rname">${esc(r.nome)}</span>${meta ? `<span class="rmeta">${meta}</span>` : ""}` +
+    `<span class="crits">${crits}</span>` +
+    (falta.length ? `<span class="tag warn">sem ${falta.join(" e ")}</span>` : "") +
+    `<span class="rfoot num">${foot.join(" · ")}</span></span>` +
     `<span class="score ${tier(res.nota)}" aria-label="nota ${fmtNota(res.nota)}">${fmtNota(res.nota)}</span></button></li>`;
 }
 function renderRanking() {
@@ -533,16 +530,14 @@ function linhaQuem(v) {
 function renderDiario() {
   const vs = Object.values(S.visitas).filter((v) => S.restaurantes[v.rid]).sort(porDataDesc);
   if (!vs.length) {
-    $("#diario").innerHTML = `<div class="sec-head"><div><h2>Diário</h2><p class="sub">Cada experiência, visita a visita</p></div></div>` +
-      vazio("Nenhuma visita ainda", "Cada ida a um restaurante vira uma página aqui, com as notas da vez.",
+    $("#diario").innerHTML = vazio("Nenhuma visita ainda", "Cada ida a um restaurante vira uma página aqui, com as notas da vez.",
         `<button class="btn" type="button" data-nova>${icon("i-plus")}Registrar visita</button>`);
     return;
   }
   const lugares = new Set(vs.map((v) => v.rid)).size;
   const gastos = vs.map((v) => v.gasto).filter((g) => typeof g === "number");
   const total = gastos.reduce((a, b) => a + b, 0);
-  let h = `<div class="sec-head"><div><h2>Diário</h2><p class="sub">Cada experiência, visita a visita</p></div></div>`;
-  h += `<div class="dsum"><div><b>${vs.length}</b><span>${vs.length === 1 ? "visita" : "visitas"}</span></div>` +
+  let h = `<div class="dsum"><div><b>${vs.length}</b><span>${vs.length === 1 ? "visita" : "visitas"}</span></div>` +
     `<div><b>${lugares}</b><span>${lugares === 1 ? "lugar" : "lugares"}</span></div>` +
     (gastos.length ? `<div><b>${fmtReal(Math.round(total))}</b><span>gasto</span></div>` : "") + `</div>`;
   let mes = "";
@@ -707,17 +702,23 @@ function renderDetalhe() {
   } else {
     const casal = resumoCasal(vs);
     const por = casal ? casal.por : { di: resumoPessoa("di", vs), tati: resumoPessoa("tati", vs) };
-    const caixa = (rot, res) => `<div class="ds"><span class="score ${tier(res && res.nota)}">${fmtNota(res && res.nota)}</span><span>${esc(rot)}</span><small>${res ? res.n + (res.n === 1 ? " visita" : " visitas") : "sem nota"}</small></div>`;
-    b += `<div class="det-scores">${caixa("Casal", casal)}${caixa(nomeDe("di"), por.di)}${caixa(nomeDe("tati"), por.tati)}</div>`;
+    // nota principal = a do ranking de onde a pessoa veio (Casal · Di · Tati); a tabela mostra a conta inteira
+    const q = ui.quem;
+    const hr = q === "casal" ? casal : por[q];
+    let sub = hr ? `${hr.n} ${hr.n === 1 ? "visita" : "visitas"}`
+      : q === "casal" ? "ninguém deu nota ainda" : `${nomeDe(q)} ainda não deu nota`;
+    if (hr && q === "casal" && casal.so) sub += ` · só ${nomeDe(casal.so)} deu nota`;
+    b += `<div class="det-hero"><span class="score xl ${tier(hr && hr.nota)}">${fmtNota(hr && hr.nota)}</span>` +
+      `<span><b>${esc(q === "casal" ? "Nota do casal" : "Nota de " + nomeDe(q))}</b><small>${esc(sub)}</small></span></div>`;
     const cel = (res, k) => `<div class="c">${fmtNota(res && res.crit[k])}</div>`;
+    const tot = (res) => `<div class="c tot">${fmtNota(res && res.nota)}</div>`;
     b += `<div class="ctable"><div>Critério</div><div class="c">${esc(nomeDe("di"))}</div><div class="c">${esc(nomeDe("tati"))}</div><div class="c">Casal</div>` +
       CRITERIOS.map((c) => `<div class="k">${c.nome}<small>peso ${pct(c.k)}%</small></div>${cel(por.di, c.k)}${cel(por.tati, c.k)}${cel(casal, c.k)}`).join("") +
-      `</div>`;
+      `<div class="k tot">Nota</div>${tot(por.di)}${tot(por.tati)}${tot(casal)}</div>`;
     const gastos = vs.map((v) => v.gasto).filter((g) => typeof g === "number");
-    const linhas = [];
-    if (gastos.length) linhas.push(`Gasto médio ${fmtReal(Math.round(gastos.reduce((a, x) => a + x, 0) / gastos.length))} por visita`);
-    linhas.push(`${vs.length} ${vs.length === 1 ? "visita" : "visitas"} · última ${fmtData(vs[0].data)}`);
-    b += linhas.map((l) => `<p class="det-line">${l}</p>`).join("");
+    let linha = `Última visita ${fmtData(vs[0].data)}`;
+    if (gastos.length) linha += ` · gasto médio ${fmtReal(Math.round(gastos.reduce((a, x) => a + x, 0) / gastos.length))}`;
+    b += `<p class="det-line">${linha}</p>`;
     if (r.obs) b += `<div class="det-obs">${esc(r.obs)}</div>`;
     b += `<h3 class="sec">Visitas</h3>` + vs.map((v) => {
       const nc = notaVisitaCasal(v);
