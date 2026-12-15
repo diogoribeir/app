@@ -2,7 +2,7 @@
    Rede primeiro (pega a versão nova quando há internet), cache como reserva.
    O Firebase (outra origem) NUNCA passa pelo cache.
    Ao mudar qualquer arquivo do app, subir a versão do CACHE. */
-var CACHE = "culinaria-v1";
+var CACHE = "culinaria-v2";
 var ASSETS = [
   "./",
   "./index.html",

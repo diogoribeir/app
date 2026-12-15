@@ -585,6 +585,16 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Tema:** Automático · Claro · Escuro (Ajustes, e o botão ☾/☀ no topo troca direto), guardado só no aparelho
   (`culinaria:tema`), resolvido num `<script>` no `<head>` antes de pintar. **Contraste medido**: todo texto ≥ 4,5:1
   nos dois temas (o teste com Playwright audita os elementos renderizados — manter isso ao mexer em cor).
+- **Visual (dez/2026, 1ª rodada do `critico-visual`):** **terracota só em ação e estado ativo** (botões, aba ativa, nota
+  escolhida, links) — informação fica neutra: o selo "Precisa de reserva" é cinza e as **barras dos critérios saíram**
+  do card do ranking (ficam só os números; a nota colorida é o único bloco de cor do card). Reserva no card = atributo na
+  linha de meta (`📅 Reserva`, separado por espaço, sem "·" que sobraria quando a linha quebra). Diário e Quero ir **sem
+  título** (a barra de abas já diz onde você está). **Detalhe:** UMA nota em destaque — a do ranking de onde veio
+  (`ui.quem`: Casal/Di/Tati) — e a tabela critério × pessoa fecha com a linha **Nota** (a conta inteira à vista);
+  embaixo, "Última visita … · gasto médio …". Cards: **claro = sombra sem borda; escuro = borda sem sombra** (um recurso de
+  separação por card, como no Material 3). "Quem foi" com ✓ (o estado não depende só da cor). Faixa ≥ 4,5 com verde mais
+  forte no claro (`--t1b #B5E2C2`: ΔE 7,8 → 15,7 contra a faixa 3,5–4,4). Escala: fontes **13 · 16 · 19 · 22 · 28**,
+  raios **12 · 16 · 22**. Alvos ≥ 44px (chips, "Trocar", "Abrir link" com contorno; "Ajustar" com área estendida).
 - **Sincronização:** Realtime Database via REST (Receita 1), nó **`planos/culinaria-dt2026`** — sem login, a Tati usa
   pelo mesmo link. **Uma chave por restaurante e por visita**; editar uma visita grava só o que mudou com **PATCH
   multi-caminho** (`notas/di` separado de `notas/tati`), então os dois podem dar nota na mesma visita ao mesmo tempo
@@ -638,5 +648,6 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   publicar uma mudança visual grande, pedir a crítica do `.claude/agents/critico-visual.md` (dez/2026: o Diogo pediu
   um agente pra *"criticar cores e layout pra deixar mais bonito, eficiente de usar, intuitivo, moderno"*). O crítico
   não edita: conferir cada item dele antes de aplicar (não aplicar no automático). Agente novo em `.claude/agents/`
-  só aparece como tipo de subagente numa sessão nova; na mesma sessão, rodar um agente genérico mandando seguir o arquivo.
+  pode demorar a aparecer como tipo de subagente (dez/2026: o `critico-visual` apareceu minutos depois de criado, na mesma
+  sessão); enquanto não aparece, rodar um agente genérico mandando seguir o arquivo.
 - Commits em inglês; interface e conversa em **português (BR)**.
