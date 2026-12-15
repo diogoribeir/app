@@ -25,7 +25,7 @@ const PESSOAS = ["di", "tati"];
 const CRITERIOS = [
   { k: "sabor", nome: "Sabor", dica: "A comida em si: tempero, ponto, ingredientes." },
   { k: "preco", nome: "Preço", dica: "5 = vale cada real · 0 = caro pelo que entrega." },
-  { k: "servico", nome: "Serviço", dica: "Atendimento, espera e cuidado com a mesa." },
+  { k: "servico", nome: "Serviço", dica: "Atendimento, espera e cuidado. Toque de novo para tirar (ex.: delivery)." },
 ];
 const PESOS_PADRAO = { sabor: 5, preco: 3, servico: 2 };
 const PESO_MAX = 10;
@@ -122,6 +122,7 @@ function limpa(o) {
   }
   return out;
 }
+const notaOuSem = (n) => (typeof n === "number" && isFinite(n) ? fmtNota(n) : "sem nota");
 const nomeDe = (p) => (S.config && S.config.nomes && S.config.nomes[p]) || (p === "di" ? "Di" : "Tati");
 function tier(n) {
   if (typeof n !== "number") return "t0";
@@ -443,6 +444,8 @@ function cardRanking(x, pos) {
   }).join("");
   const foot = [];
   if (r.reserva) foot.push(`<span class="tag res">${icon("i-cal")}Reserva</span>`);
+  const falta = CRITERIOS.filter((c) => res.crit[c.k] == null).map((c) => c.nome.toLowerCase());
+  if (falta.length) foot.push(`<span class="tag warn">sem ${falta.join(" e ")}</span>`);
   foot.push(`<span>${res.n} ${res.n === 1 ? "visita" : "visitas"}</span>`);
   if (ui.quem === "casal") {
     if (res.so) foot.push(`<span>só ${esc(nomeDe(res.so))} deu nota</span>`);
@@ -557,7 +560,7 @@ function renderDiario() {
       `<span class="vdate">${fmtData(v.data)}${typeof v.gasto === "number" ? " · " + fmtReal(v.gasto) : ""}</span>` +
       `<span class="vname">${esc(r.nome)}</span><span class="vwho">${linhaQuem(v)}</span>` +
       (txt ? `<span class="vtxt">${esc(txt)}</span>` : "") +
-      `</span><span class="score sm ${tier(nc)}">${fmtNota(nc)}</span></button>`;
+      `</span><span class="score sm ${tier(nc)}">${notaOuSem(nc)}</span></button>`;
   }
   $("#diario").innerHTML = h;
 }
@@ -580,8 +583,7 @@ function renderQuero() {
       `<span class="rname">${esc(r.nome)}</span>${meta ? `<span class="rmeta">${esc(meta)}</span>` : ""}` +
       (r.obs ? `<span class="vtxt">${esc(r.obs)}</span>` : "") +
       (tags ? `<span class="rfoot">${tags}</span>` : "") +
-      `</span>${icon("i-chev")}</button>` +
-      `<div class="qacts"><button class="btn ghost block" type="button" data-nova="${esc(r.id)}">Fomos! Registrar visita</button></div></div>`;
+      `</span>${icon("i-chev")}</button></div>`;
   }).join("");
 }
 
@@ -594,8 +596,7 @@ function renderAjustes() {
     const podeTirar = v > 0 && total - 1 > 0;
     return `<div class="wrow"><span class="wn">${c.nome}</span>` +
       `<span class="stepper"><button type="button" data-peso="${c.k}" data-d="-1" aria-label="Diminuir peso de ${c.nome}"${podeTirar ? "" : " disabled"}>−</button>` +
-      `<b>${v}</b><button type="button" data-peso="${c.k}" data-d="1" aria-label="Aumentar peso de ${c.nome}"${v < PESO_MAX ? "" : " disabled"}>+</button></span>` +
-      `<span class="wp">${pct(c.k)}%</span></div>`;
+      `<b>${pct(c.k)}%</b><button type="button" data-peso="${c.k}" data-d="1" aria-label="Aumentar peso de ${c.nome}"${v < PESO_MAX ? "" : " disabled"}>+</button></span></div>`;
   }).join("");
   const stack = CRITERIOS.map((c) => `<i style="width:${(P[c.k] / total) * 100}%"></i>`).join("");
   const legend = CRITERIOS.map((c, i) => `<span><i style="background:var(${["--bar", "--t3f", "--t1f"][i]})"></i>${c.nome}</span>`).join("");
@@ -612,7 +613,7 @@ function renderAjustes() {
     `<div class="card"><h2>Régua da nota</h2><p class="sub">Quanto cada critério pesa na nota final. Vale para os dois.</p>${linhas}` +
     `<div class="stack" aria-hidden="true">${stack}</div><div class="legend">${legend}</div>` +
     `<div class="example">Exemplo: sabor 5 · preço 3 · serviço 4 → nota <b>${fmtNota(notaPonderada(ex))}</b></div>` +
-    (padrao ? "" : `<button class="linkbtn" type="button" data-pesopadrao>Voltar ao padrão (sabor 5 · preço 3 · serviço 2)</button>`) +
+    (padrao ? "" : `<button class="linkbtn" type="button" data-pesopadrao>Voltar ao padrão (sabor 50% · preço 30% · serviço 20%)</button>`) +
     `</div>` +
     `<div class="card"><h2>Visitas</h2><p class="sub">Cada visita guarda a experiência da vez; a nota do restaurante junta todas.</p>` +
     `<label class="switchrow"><span><span class="st">Recentes pesam mais</span><br><span class="sd">Ligado: cada visita mais antiga vale 70% da seguinte, e o ranking acompanha se o lugar melhorou ou piorou. Desligado: média simples.</span></span>` +
@@ -723,7 +724,7 @@ function renderDetalhe() {
       const txt = [v.pedidos, v.obs].filter(Boolean).join(" — ");
       return `<button class="vrow" type="button" data-visita="${esc(v.id)}"><span class="vm"><span class="vdate">${fmtData(v.data)}${typeof v.gasto === "number" ? " · " + fmtReal(v.gasto) : ""}</span>` +
         `<span class="vwho">${linhaQuem(v)}</span>${txt ? `<span class="vtxt">${esc(txt)}</span>` : ""}</span>` +
-        `<span class="score sm ${tier(nc)}">${fmtNota(nc)}</span></button>`;
+        `<span class="score sm ${tier(nc)}">${notaOuSem(nc)}</span></button>`;
     }).join("");
   }
   const acts = `<button class="icon-btn" type="button" data-editrest="${esc(r.id)}" aria-label="Editar restaurante">${icon("i-edit")}</button>`;
@@ -788,7 +789,7 @@ function htmlNovo() {
 }
 /* sem nota: o que o critério mede · com nota: outros lugares com a mesma nota (calibra a régua) */
 function hintTexto(p, c, v) {
-  if (typeof v !== "number") return c.dica;
+  if (typeof v !== "number") return p === PESSOAS.find((x) => F.quem[x]) ? c.dica : ""; // dica só no 1º bloco
   const outros = mesmaNota(p, c.k, v, F.rid);
   if (!outros.length) return "";
   return `Também ${v}: ${outros.slice(0, 3).join(", ")}${outros.length > 3 ? ` e mais ${outros.length - 3}` : ""}`;
@@ -809,7 +810,7 @@ function blocoPessoa(p) {
     if (prev) last = `<p class="plast">Última vez aqui (${fmtData(prev.data)}): ${CRITERIOS.map((c) => `${c.nome.toLowerCase()} ${prev.notas[p][c.k] ?? "–"}`).join(" · ")}</p>`;
   }
   return `<div class="pblock" data-p="${p}"><div class="phead"><h3>Notas de ${esc(nomeDe(p))}</h3>` +
-    `<span class="score sm ${tier(nt)}" data-pnota="${p}">${fmtNota(nt)}</span></div>${last}` +
+    `<span class="score sm ${tier(nt)}" data-pnota="${p}">${notaOuSem(nt)}</span></div>${last}` +
     CRITERIOS.map((c) => rateRow(p, c)).join("") + `</div>`;
 }
 function notaRascunho() {
@@ -821,11 +822,11 @@ function atualizaTotais() {
     const el = $(`[data-pnota="${p}"]`);
     if (!el) return;
     const n = notaPonderada(F.notas[p]);
-    el.textContent = fmtNota(n);
+    el.textContent = notaOuSem(n);
     el.className = "score sm " + tier(n);
   });
   const t = $("#vTotal");
-  if (t) { const n = notaRascunho(); t.textContent = fmtNota(n); t.className = "score sm " + tier(n); }
+  if (t) { const n = notaRascunho(); t.textContent = notaOuSem(n); t.className = "score sm " + tier(n); }
 }
 function renderVisitaForm() {
   const quem = PESSOAS.map((p) =>
@@ -835,12 +836,11 @@ function renderVisitaForm() {
     `<div class="two"><label class="field"><span>Data</span><input id="vData" type="date" class="inp" value="${esc(F.data)}" max="${ymd(new Date())}"></label>` +
     `<label class="field"><span>Gasto (R$)</span><input id="vGasto" class="inp" inputmode="decimal" placeholder="opcional" value="${esc(F.gasto)}"></label></div>` +
     `<div class="flabel" style="margin-bottom:6px">Quem foi</div><div class="who">${quem}</div>` +
-    `<p class="hint" style="margin:-6px 0 10px">Toque no número; toque de novo para deixar sem nota (ex.: delivery sem serviço).</p>` +
     `<div id="pblocks">${PESSOAS.filter((p) => F.quem[p]).map(blocoPessoa).join("")}</div>` +
     `<label class="field"><span>O que pediram</span><textarea id="vPed" class="inp" rows="2" maxlength="500" placeholder="Ex.: risoto de cogumelos, tiramisù">${esc(F.pedidos)}</textarea></label>` +
     `<label class="field"><span>Como foi</span><textarea id="vObs" class="inp" rows="3" maxlength="1000" placeholder="O que marcou? Voltariam?">${esc(F.obs)}</textarea></label>`;
   const nt = notaRascunho();
-  const foot = `<div class="total"><span>Nota da visita${F.quem.di && F.quem.tati ? " (casal)" : ""}</span><span id="vTotal" class="score sm ${tier(nt)}">${fmtNota(nt)}</span></div>` +
+  const foot = `<div class="total"><span>Nota da visita${F.quem.di && F.quem.tati ? " (casal)" : ""}</span><span id="vTotal" class="score sm ${tier(nt)}">${notaOuSem(nt)}</span></div>` +
     `<button class="btn block" type="button" data-salvarvisita>Salvar visita</button>`;
   const acts = F.id ? `<button class="icon-btn" type="button" data-delvisita="${esc(F.id)}" aria-label="Excluir visita">${icon("i-trash")}</button>` : "";
   setSheet(F.id ? "Editar visita" : "Nova visita", F.id ? "" : "A experiência da vez", acts, body, foot);
@@ -1065,7 +1065,10 @@ function irPara(tab) {
     b.classList.toggle("on", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+  // botão flutuante = ação principal da aba: no Quero ir é anotar um lugar
   $("#fab").hidden = tab === "ajustes";
+  $("#fab").innerHTML = icon("i-plus") + (tab === "quero" ? "Lugar" : "Visita");
+  $("#fab").setAttribute("aria-label", tab === "quero" ? "Adicionar lugar" : "Registrar visita");
   window.scrollTo(0, 0);
   render();
 }
@@ -1119,8 +1122,7 @@ function onClick(e) {
   else if (d.tema) setTema(d.tema);
   else if (d.exportar !== undefined) exportar();
   else if (d.importar !== undefined) $("#importFile").click();
-  else if (t.id === "fab") novaVisita(null, null);
-  else if (t.id === "addRest") abrirRestForm(null, null);
+  else if (t.id === "fab") { if (ui.tab === "quero") abrirRestForm(null, null); else novaVisita(null, null); }
   else if (t.id === "themeBtn") setTema(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   else if (t.id === "fBtn") { ui.filtros = !ui.filtros; renderRanking(); }
   else if (t.id === "undoBtn") { const fn = undoFn; hideUndo(); if (fn) fn(); }

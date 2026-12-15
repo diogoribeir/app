@@ -560,11 +560,13 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 ## App 9 — 🍽️ Nossa Mesa (Di & Tati) — *restaurantes do casal*
 - **URL:** https://diogoribeir.github.io/app/culinaria/
 - **Pasta:** `culinaria/` — HTML/CSS/JS puro, PWA (manifest + `sw.js` rede-primeiro). 4 abas na barra inferior:
-  🏆 **Ranking** · 📖 **Diário** · 🔖 **Quero ir** · ⚙ **Ajustes**, e o botão flutuante **＋ Visita** (ação principal).
+  🏆 **Ranking** · 📖 **Diário** · 🔖 **Quero ir** · ⚙ **Ajustes**, e o botão flutuante **＋ Visita** (ação principal;
+  na aba Quero ir ele vira **＋ Lugar** — sem botão repetido em cada card, o "Fomos! Registrar visita" fica no painel do lugar).
   Identidade própria (não segue os outros apps): tons de terracota/creme, títulos em serifa do sistema.
 - **Régua (pedido do Diogo, dez/2026):** cada pessoa dá nota **0 a 5** (inteiros, controle de 6 botões) em **Sabor,
   Preço, Serviço**. Nota = média ponderada pelos **pesos** (padrão **5 · 3 · 2** = 50% · 30% · 20%: *"o sabor vale
-  mais, preço, serviço"*), **ajustáveis** em Ajustes (0–10 cada, mostra o %, exemplo calculado). Critério sem nota
+  mais, preço, serviço"*), **ajustáveis** em Ajustes (− / + mexe no peso interno 0–10, a tela mostra só o **%** — um "5" ao lado de "50%" parecia
+  nota; exemplo calculado). Critério sem nota
   (ex.: delivery sem serviço) fica fora da conta e os pesos dos outros se renormalizam (`notaPonderada`). Preço = custo-benefício
   (5 = vale cada real).
 - **Experiência da vez = VISITA** (`visitas/<id>`: `rid`, `data`, `quem:{di,tati}`, `notas:{di:{sabor,preco,servico}, tati:{…}}`,
@@ -575,7 +577,8 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Rankings:** segmentado **Casal · Di · Tati** (`ui.quem`, lembrado no aparelho). Casal = média das notas dos dois
   (se só um avaliou, vale a dele/dela com o aviso "só X deu nota"). Busca + painel **Filtros** recolhível (cozinha,
   reserva, ordenar por nota/sabor/preço/serviço/visitas/recente) que só aparece com ≥ 4 restaurantes; empate = mesma posição.
-  Restaurante com visita mas sem nota da pessoa vai pra lista "Sem nota de X" embaixo.
+  Restaurante com visita mas sem nota da pessoa vai pra lista "Sem nota de X" embaixo. Nota sem algum critério ganha o
+  selo **"sem preço e serviço"** no card (senão um lugar só com Sabor ficava em 1º sem ninguém perceber).
 - **Restaurante** (`restaurantes/<id>`): nome, cozinha (sugestões `COZINHAS` + as já usadas), bairro, **`reserva`
   (check "Precisa de reserva")** + `comoReservar`, `link` (só http/https, normalizado), `obs`. Sem visita = aparece em
   **Quero ir**; restaurante novo também nasce direto no formulário de visita (digitando o nome).
