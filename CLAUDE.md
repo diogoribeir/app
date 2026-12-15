@@ -34,7 +34,10 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   com `NEXT_PUBLIC_BASE_PATH=/app/lingo` e copia `lingo-src/out/`).
 - Fluxo de trabalho do Claude: **branch → commit → push → PR → merge no `master`** (o Diogo autoriza o
   Claude a mergear via ferramentas do GitHub). Depois do merge, verificar que o run terminou `success`.
-- O site atualiza ~1 min após o deploy (o cache do celular pode segurar alguns minutos).
+- O site atualiza ~1 min após o deploy. ⚠️ O GitHub Pages manda `Cache-Control: max-age=600`: um service worker
+  "rede primeiro" com `fetch(e.request)` comum entrega a versão VELHA por até 10 min, e o app que o celular só retoma
+  da memória nem recarrega (dez/2026, Nossa Mesa: *"não mudou absolutamente nada"* — reproduzido em teste). O App 9
+  resolve com `fetch(url, {cache: "no-cache"})` + checagem de versão ao voltar pro app; copiar para os outros apps.
 
 ---
 
@@ -603,7 +606,14 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   `!==`, não `>`, pra não depender do relógio dos celulares); polling a cada 8 s + ao voltar pro app + evento `online`.
   `config` (pesos, nomes, recentes) é compartilhado. Desfazer (15 s) ao excluir visita/restaurante. Backup
   exportar/importar `.json` em Ajustes.
-- **Edição:** direto nos arquivos da pasta. **Subir `CACHE` no `sw.js`** (`"culinaria-vN"`) ao mexer em qualquer arquivo.
+- **Edição:** direto nos arquivos da pasta. **Subir `CACHE` no `sw.js`** (`"culinaria-vN"`) ao mexer em qualquer arquivo —
+  é o sinal de versão nova pro app aberto no celular. **Atualização (dez/2026):** o SW busca tudo com `cache: "no-cache"`
+  (confere com o servidor, 304 se nada mudou) e o `install` com `cache: "reload"`; ao voltar pro app (`visibilitychange`)
+  o app chama `reg.update()` e, quando o SW novo assume (`controllerchange`), recarrega — na hora se nada estiver aberto,
+  senão quando o painel fechar e o "Desfazer" sumir (`versaoNova`/`recarregarSePuder`: não perde rascunho nem o desfazer).
+  A troca de SW que o navegador faz ao ABRIR o app não recarrega (`procurando`: a página já veio nova da rede).
+  Testar com servidor que manda `max-age=600` e **sem `route()` do Playwright** (o route desliga o cache HTTP e atrapalha
+  o SW — o Firebase falso fica na mesma origem, trocando o `SYNC_URL` só na cópia servida).
   Ícones em `culinaria/icons/` (prato + garfo e faca em terracota), gerados via Chromium headless. Testar com o Firebase
   **simulado em memória** (`route(/firebaseio/)` com GET/PUT/PATCH/DELETE) e dois contextos (Di e Tati) ao mesmo tempo.
 - **Agentes de design:** `.claude/agents/design-mobile.md` (desenha e implementa: layout e experiência no celular,
