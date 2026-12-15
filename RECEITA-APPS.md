@@ -8,7 +8,7 @@
 
 ---
 
-## 🗂️ Catálogo de apps (atualizado em 27/10/2026)
+## 🗂️ Catálogo de apps (atualizado em 15/12/2026)
 
 **Página inicial (lista todos):** https://diogoribeir.github.io/app/
 
@@ -19,6 +19,7 @@
 | 🎮 Perfil | https://diogoribeir.github.io/app/perfil-gamer/ | `perfil-gamer/` (app) + `perfil-gamer-src/` (dados) | RTDB `planos/perfil-gamer-dt2026` (nuvem = fonte da verdade; `dados.js` = seed) |
 | 🏆 Placar do Casal | https://diogoribeir.github.io/app/casal-pontos/ | `casal-pontos/` | RTDB `planos/casal-<hash do código secreto>` (código do casal = senha + namespace; log de eventos = fonte da verdade) |
 | 🧭 Exile Compass (diagnóstico de builds de Path of Exile 2 por etapa: maior fraqueza + como resolver, prints do PS5, referência do poe.ninja) | https://diogoribeir.github.io/app/poe2-builds/ | `poe2-builds/` (app) + `poe2-builds-src/` (geradores: dados do Path of Building 2 + árvore/artes da exportação oficial da GGG + ícones/runas do RePoE + referências do poe.ninja) | RTDB `planos/poe2-builds-dt2026` (uma chave por build `builds/<id>` + lápides `apagadas/<id>`) |
+| 🍽️ Nossa Mesa (restaurantes do casal: notas 0–5 de sabor/preço/serviço com pesos ajustáveis, diário de visitas, ranking do casal e individual, check de reserva) | https://diogoribeir.github.io/app/culinaria/ | `culinaria/` | RTDB `planos/culinaria-dt2026` (uma chave por restaurante `restaurantes/<id>` e por visita `visitas/<id>`; PATCH só do que mudou + outbox) |
 | 🇫🇷 Lingo (francês) | https://diogoribeir.github.io/app/lingo/ | `lingo-src/` (fonte Next.js, exportada estática) | RTDB `planos/lingo-dt2026` (pacote único de todas as chaves `lingo:*`; `lib/nuvem.ts`) · **GitHub Pages** (estático; migrado do Vercel em ago/2026). Tutor roda no navegador, modo demonstração |
 
 ### Infraestrutura fixa
@@ -56,7 +57,7 @@ Siga na ordem. Os blocos de código são reais (copiados dos apps que já funcio
 
 ### Opção A — app simples (HTML/CSS/JS puro) ✅ preferida
 Criar `meu-app/` com `index.html` (pode ser arquivo único, como o `dias-sem-doenca/Dias-sem-Doenca.html`).
-Regras de ouro (mobile-first):
+Regras de ouro (mobile-first) — para desenhar as telas, seguir o agente `.claude/agents/design-mobile.md`:
 - viewport: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />`
 - testar em 390px de largura; **cards em vez de tabelas**; nada de scroll horizontal;
 - tema claro/escuro via `@media (prefers-color-scheme: dark)`;
