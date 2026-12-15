@@ -653,6 +653,7 @@ function closeSheet(doHistorico) {
   sheetCtx = null; F = null; R = null;
   document.body.style.overflow = "";
   if (!doHistorico && history.state && history.state.sheet) { try { popsMeus++; history.back(); } catch (e) {} }
+  if (versaoNova) setTimeout(recarregarSePuder, 400);
 }
 /* "voltar" do celular fecha o painel. O history.back() que o próprio app pede ao fechar
    chega depois (assíncrono): se um painel novo abriu nesse meio-tempo, ele não fecha. */
@@ -1043,7 +1044,7 @@ function showUndo(msg, fn) {
   clearTimeout(undoTimer);
   undoTimer = setTimeout(hideUndo, 15000);
 }
-function hideUndo() { $("#undo").hidden = true; undoFn = null; }
+function hideUndo() { $("#undo").hidden = true; undoFn = null; if (versaoNova) setTimeout(recarregarSePuder, 400); }
 let toastTimer = null;
 function toast(msg) {
   if (!$("#undo").hidden) return; // não cobre o "Desfazer"
@@ -1171,6 +1172,36 @@ function onChange(e) {
   else if (id === "nRes" || id === "rRes") onInput(e);
 }
 
+/* ---------- versão nova do app ----------
+   O celular costuma só RETOMAR o app da memória (não recarrega), e o GitHub Pages manda guardar os arquivos
+   por 10 min — dez/2026 o Diogo abriu depois de publicado e "não mudou absolutamente nada". Agora: ao voltar
+   pro app, pergunta se há service worker novo (toda publicação sobe o CACHE do sw.js); quando o novo assume,
+   recarrega — na hora se nada estiver aberto; senão assim que o painel fechar e o "Desfazer" sumir
+   (não perde formulário pela metade nem a chance de desfazer). */
+let versaoNova = false;
+function recarregarSePuder() {
+  if (versaoNova && $("#sheet").hidden && $("#undo").hidden) location.reload();
+}
+function registrarSW() {
+  if (!("serviceWorker" in navigator)) return;
+  const tinhaSW = !!navigator.serviceWorker.controller; // 1ª instalação não é "versão nova"
+  // Só recarrega se a troca de SW veio da checagem ao VOLTAR pro app (aí a página aberta é velha). A troca que
+  // o próprio navegador faz ao abrir o app chega com a página já nova (o SW busca a rede) — recarregar seria à toa.
+  let procurando = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!tinhaSW || !procurando || versaoNova) return;
+    versaoNova = true;
+    recarregarSePuder();
+  });
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      procurando = true;
+      reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
+
 /* ============================================================
    Boot
    ============================================================ */
@@ -1198,6 +1229,6 @@ function boot() {
   window.addEventListener("offline", () => { cloudOk = false; syncTag(); });
   setInterval(() => { if (!document.hidden) syncCheck(); }, POLL_MS);
 
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  registrarSW();
 }
 boot();
