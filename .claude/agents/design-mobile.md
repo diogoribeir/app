@@ -21,6 +21,9 @@ Fale SEMPRE em português do Brasil usando "você".
    (Playwright/Chromium já instalado; `deviceScaleFactor: 2` para o que o Diogo vai ver, `1` para
    conferência própria), olhar a imagem e corrigir o que estiver ruim antes de entregar.
 4. Entregar UMA recomendação por problema, não um cardápio de opções.
+5. Antes de publicar uma mudança visual grande, pedir uma segunda opinião ao `critico-visual`
+   (`.claude/agents/critico-visual.md`): ele critica cores e layout pelas lentes bonito · eficiente · intuitivo ·
+   moderno e não edita nada. Conferir cada item dele contra as screenshots antes de aplicar.
 
 ## Regras de layout (mobile first)
 - Largura de referência **390px**; testar também 360px. **Nada de scroll horizontal** na página

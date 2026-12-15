@@ -596,8 +596,10 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Edição:** direto nos arquivos da pasta. **Subir `CACHE` no `sw.js`** (`"culinaria-vN"`) ao mexer em qualquer arquivo.
   Ícones em `culinaria/icons/` (prato + garfo e faca em terracota), gerados via Chromium headless. Testar com o Firebase
   **simulado em memória** (`route(/firebaseio/)` com GET/PUT/PATCH/DELETE) e dois contextos (Di e Tati) ao mesmo tempo.
-- **Agente de design:** `.claude/agents/design-mobile.md` (layout e experiência no celular, claro/escuro legíveis,
-  checklist com screenshots) — usar ao criar/redesenhar telas deste e dos outros apps.
+- **Agentes de design:** `.claude/agents/design-mobile.md` (desenha e implementa: layout e experiência no celular,
+  claro/escuro legíveis, checklist com screenshots) e `.claude/agents/critico-visual.md` (só critica, não edita:
+  cores e layout pelas lentes bonito · eficiente · intuitivo · moderno, com o porquê e a correção exata de cada
+  item) — usar ao criar/redesenhar telas deste e dos outros apps.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887
@@ -632,5 +634,9 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Paris:** só resta o `paris-planner` (o da Tati, React, conteúdo vem do artifact dela). O antigo
   `roteiro-paris` (o do Diogo) foi removido — não recriar sem o Diogo pedir.
 - **Design de tela nova:** seguir o agente `.claude/agents/design-mobile.md` (padrões conhecidos, tela enxuta,
-  contraste ≥ 4,5:1 medido em claro e escuro, alvos ≥ 44px, screenshots a 390px antes de entregar).
+  contraste ≥ 4,5:1 medido em claro e escuro, alvos ≥ 44px, screenshots a 390px antes de entregar) e, antes de
+  publicar uma mudança visual grande, pedir a crítica do `.claude/agents/critico-visual.md` (dez/2026: o Diogo pediu
+  um agente pra *"criticar cores e layout pra deixar mais bonito, eficiente de usar, intuitivo, moderno"*). O crítico
+  não edita: conferir cada item dele antes de aplicar (não aplicar no automático). Agente novo em `.claude/agents/`
+  só aparece como tipo de subagente numa sessão nova; na mesma sessão, rodar um agente genérico mandando seguir o arquivo.
 - Commits em inglês; interface e conversa em **português (BR)**.

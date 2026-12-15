@@ -57,7 +57,9 @@ Siga na ordem. Os blocos de código são reais (copiados dos apps que já funcio
 
 ### Opção A — app simples (HTML/CSS/JS puro) ✅ preferida
 Criar `meu-app/` com `index.html` (pode ser arquivo único, como o `dias-sem-doenca/Dias-sem-Doenca.html`).
-Regras de ouro (mobile-first) — para desenhar as telas, seguir o agente `.claude/agents/design-mobile.md`:
+Regras de ouro (mobile-first) — para desenhar as telas, seguir o agente `.claude/agents/design-mobile.md`, e
+pedir a crítica do `.claude/agents/critico-visual.md` (cores e layout: bonito, eficiente, intuitivo, moderno) antes
+de publicar:
 - viewport: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />`
 - testar em 390px de largura; **cards em vez de tabelas**; nada de scroll horizontal;
 - tema claro/escuro via `@media (prefers-color-scheme: dark)`;
