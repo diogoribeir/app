@@ -571,11 +571,18 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   entrega, taxa, nota do app e recorta a foto do prato. Padrões copiados: página do prato/loja do **iFood** (foto grande +
   cartão por cima), ranking numerado do **Beli**, botão central **＋** (Instagram/Vivino), **Salvos** (Instagram/Google
   Maps), painel de baixo para todo detalhe/edição. A v1 (só restaurantes, terracota, "Quero ir") está no histórico do git.
-- **Abas:** 🏆 **Ranking** (abas sublinhadas **Lugares · Pratos** + segmentado **Casal · Di · Tati**, lembrados no aparelho;
-  com ≥ 4 itens aparecem busca, **Filtros** (cozinha, reserva, ordem) e chips **Delivery · No local · Até 30 min**
-  (`tempoMax` ≤ 30); empate = mesma posição; "Sem nota" embaixo) · 🔖 **Salvos** (grade 2 colunas com foto: pratos
-  marcados "Quero provar" + lugares sem experiência) · **＋** (Adicionar: 📷 **Ler print ou foto** · Registrar à mão ·
-  Anotar um lugar) · 📖 **Diário** (experiências por mês, gasto) · ⚙ **Ajustes**.
+- **Abas:** 🏆 **Ranking** (abas sublinhadas **Lugares · Pratos**, sem contagem, + segmentado **Casal · Di · Tati**,
+  lembrados no aparelho; com ≥ 4 itens aparecem busca e **Filtros** — dentro do painel ficam os atalhos **Delivery · No
+  local · Até 30 min** (`tempoMax` ≤ 30), cozinha, reserva e ordem; o contador do botão conta todos; empate = mesma
+  posição; "Sem nota" embaixo; cada linha = nome · cozinha/bairro · aviso curto ("só sabor"/"sem preço") · Di x · Tati y ·
+  "N vezes" só a partir de 2) · 🔖 **Salvos** (seção **Pratos** = grade com foto dos marcados "Quero provar"; seção
+  **Lugares** = lista dos lugares anotados sem nenhum registro, com etiqueta Reserva) · **＋** (Adicionar: 📷 **Ler print
+  ou foto** · Registrar à mão · Anotar um lugar) · 📖 **Diário** (pedidos e visitas por mês, gasto; a linha de total geral
+  só aparece com mais de um mês) · ⚙ **Ajustes**.
+- **Vocabulário na tela:** **pedido** (delivery) · **visita** (no local) · **registro** (sem tipo, v1) — títulos "Novo
+  pedido / Nova visita / Registrar", "Editar pedido…", "Excluir pedido", toast "Pedido excluído", seção **Histórico** na
+  página do lugar. "Experiência" ficou só no código e nos dados (`visitas`) — o crítico visual apontou a palavra como
+  jargão (dez/2026).
 - **Leitor (`leitor.js`, `window.Leitor`):** OCR **no celular** com Tesseract.js 5.1.1 (jsDelivr, modelo `por`; ~5 MB só na
   1ª leitura, depois fica no cache; nada sai do aparelho — CSP libera `cdn.jsdelivr.net`, `wasm-unsafe-eval`,
   `worker-src blob:`). Baixa só quando a pessoa toca em "Ler print" (não ao abrir o ＋). Preparo (`preparar`): reconhece
@@ -587,7 +594,13 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   preço → marcar para Salvos) e **foto** (sem texto: fica a foto, o resto à mão). Corrige vícios do OCR (`2009g*`→`200g*`,
   `aprox./50g`→`750g`). Testado no print real que ele mandou (Parmegiana e Trattoria Parmê: tudo certo) e em prints
   sintéticos escuro/pedido. A tela **"Prato lido / Pedido lido"** sempre deixa conferir e corrigir e mostra o texto lido;
-  dali: **🔖 Quero provar** (vai pra Salvos e abre a página do prato) ou **Pedimos!** (abre a experiência já preenchida).
+  dali: **🔖 Quero provar** (vai pra Salvos e abre a página do prato) ou **Pedimos!** (abre o registro já preenchido).
+- **Formulário do pedido/visita:** tipo **Delivery · No local** em segmentado (escolhe, não desmarca); restaurante, data,
+  quem foi, pratos, taxa e gasto ficam num **bloco recolhível** (`details#vResumo`, resumo "restaurante · data · N pratos ·
+  R$ total" que acompanha o que é digitado) — **fechado** quando o print/prato já trouxe restaurante e pratos (e ao editar
+  registro com pratos), aberto no "Registrar à mão"; validação abre o bloco (`abrirResumo`); o estado fica em
+  `F.resumoAberto` (evento `toggle` escutado na captura). Depois vêm as notas, "Como foi" e, ao editar, **Excluir** no fim
+  (não é ícone no topo).
 - **Compartilhar (Android):** com o app instalado, "Compartilhar → Nossa Mesa" no iFood/galeria abre o app já lendo
   (`share_target` no manifesto → POST `./compartilhar` → o SW guarda a imagem no cache `culinaria-share` e abre
   `./?compartilhado=1` → `lerCompartilhado()`). Só Chrome/Android com o app instalado; no iPhone é o botão "Ler print".
@@ -599,7 +612,9 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   sabor dele (`saborPrato`). **Casal = média dos dois** (só um deu nota → vale a dele/dela, com aviso). Critério sem nota fica
   fora e os pesos se renormalizam; o card avisa "sem serviço"/"sem preço". Calibrar: ao escolher uma nota aparece
   *"Também 4: X, Y"* (lugares — ou pratos, no sabor — em que a mesma pessoa deu a mesma nota) e *"Última vez aqui: …"*.
-  "Este celular é de" (Ajustes, `culinaria:eu`): o bloco de notas de quem usa o celular vem aberto e o do outro fechado.
+  "Este celular é de" (Ajustes, `culinaria:eu` = `di` | `tati` | `ambos`): o bloco de notas de quem usa o celular vem
+  aberto e o do outro fechado; **"Os dois"** (`ambos`) abre os dois. A pergunta "Quem está dando nota neste celular?" no
+  formulário (Di · Tati · Os dois) só aparece enquanto ninguém escolheu (`euSalvo() === null`).
 - **Dados** (nó `planos/culinaria-dt2026`, **compatível com a v1** — nada foi migrado na nuvem):
   `restaurantes/<id>` (nome, cozinha, bairro, `reserva` + `comoReservar`, `link` só http/https, obs,
   **`delivery{tempoMin, tempoMax, taxa (0 = grátis), notaApp, avaliacoes, em}`**, `fotoId`) · **`pratos/<id>`** (rid, nome,
@@ -618,10 +633,12 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   `notas/tati`), então os dois dão nota na mesma experiência ao mesmo tempo sem um apagar o do outro (testado). Toda edição
   passa por `mutate(ops)` → aplica local + **outbox** (`culinaria:outbox`, ordem preservada) + `flush()`; `pull()` baixa o
   nó e reaplica o que ainda está na fila; carimbo `_at` (compara com `!==`, não `>`); polling a cada 8 s + ao voltar pro app
-  + evento `online`. Desfazer (15 s) ao excluir experiência/prato/restaurante. Backup exportar/importar `.json` em Ajustes.
+  + evento `online`. Desfazer (15 s) ao excluir pedido/visita, prato ou restaurante. Backup exportar/importar `.json` em Ajustes.
 - **Visual (v2):** fundo branco/pedra neutra, **foto do prato em destaque**, preto = ação principal, **tomate `#D9431E` só no
   botão ＋** (e `--brand-text` em links), notas coloridas por faixa como única informação em cor (`t1` sólido ≥ 4,5).
-  Cards: claro = sombra, escuro = borda. Tema Automático · Claro · Escuro (Ajustes + botão no topo, `culinaria:tema`,
+  Cards: claro = sombra, escuro = borda. **Preto só no Salvar e nas notas escolhidas** ("quem foi" marcado = contorno +
+  ✓). Cantos só **12 e 16px** (painel 24). Avisos/Desfazer 28px acima da barra (o ＋ sobe 16px sobre ela). Textos de
+  leitura em 16px. Tema Automático · Claro · Escuro (Ajustes + botão no topo, `culinaria:tema`,
   resolvido no `<head>` antes de pintar). **Contraste medido**: todo texto ≥ 4,5:1 nos dois temas, alvos ≥ 44px, sem rolagem
   lateral em 390/360px (o teste audita os elementos renderizados — manter ao mexer em cor). Ícones em `culinaria/icons/`
   (prato + garfo e faca brancos no tomate), gerados via Chromium headless.
@@ -637,7 +654,8 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   precisa do proxy do ambiente para baixar o Tesseract: `proxy:{server, bypass:'localhost,127.0.0.1'}`), auditoria de
   contraste/alvos/rolagem em todas as telas nos dois temas. SW/compartilhar/offline/versão nova: servidor com `max-age=600`
   e **sem `route()`** (o route desliga o cache HTTP e atrapalha o SW) — o Firebase falso fica na mesma origem, trocando
-  `SYNC_URL` **e `FOTOS_URL`** só na cópia servida.
+  `SYNC_URL` **e `FOTOS_URL`** só na cópia servida. ⚠️ `page.waitForFunction(async () => …)` **não espera a promessa**
+  (a promessa já conta como "verdadeira") — para esperar o SW/caches, repetir `page.evaluate(async …)` num laço.
 - **Agentes de design:** `.claude/agents/design-mobile.md` (desenha e implementa: layout e experiência no celular,
   claro/escuro legíveis, checklist com screenshots) e `.claude/agents/critico-visual.md` (só critica, não edita:
   cores e layout pelas lentes bonito · eficiente · intuitivo · moderno, com o porquê e a correção exata de cada

@@ -611,15 +611,15 @@ function render() {
 
 /* ---------- ranking ---------- */
 function renderTopo() {
-  const nl = Object.keys(S.restaurantes).length;
-  const np = Object.keys(S.pratos).length;
-  $("#tipoTabs").innerHTML = [["lugares", "Lugares", nl], ["pratos", "Pratos", np]].map(([k, n, q]) =>
-    `<button type="button" role="tab" data-vista="${k}" aria-selected="${ui.vista === k}">${n}${q ? `<span class="n">${q}</span>` : ""}</button>`).join("");
+  $("#tipoTabs").innerHTML = [["lugares", "Lugares"], ["pratos", "Pratos"]].map(([k, n]) =>
+    `<button type="button" role="tab" data-vista="${k}" aria-selected="${ui.vista === k}">${n}</button>`).join("");
   const opts = [["casal", "Casal"], ["di", nomeDe("di")], ["tati", nomeDe("tati")]];
   $("#quemSeg").innerHTML = opts.map(([k, n]) =>
     `<button type="button" role="tab" data-quemrank="${k}" aria-selected="${ui.quem === k}">${esc(n)}</button>`).join("");
 }
-function filtrosAtivos() { return (ui.cozinha ? 1 : 0) + (ui.reserva && ui.vista === "lugares" ? 1 : 0) + (ui.ordem !== "nota" ? 1 : 0); }
+function filtrosAtivos() {
+  return (ui.cozinha ? 1 : 0) + (ui.reserva && ui.vista === "lugares" ? 1 : 0) + (ui.ordem !== "nota" ? 1 : 0) + (ui.canal ? 1 : 0) + (ui.rapido ? 1 : 0);
+}
 function passaRest(r, extra) {
   if (ui.cozinha && norm(r.cozinha) !== ui.cozinha) return false;
   if (ui.vista === "lugares" && ui.reserva === "sim" && !r.reserva) return false;
@@ -634,7 +634,7 @@ function passaRest(r, extra) {
 }
 function renderTools(qtd) {
   const box = $("#rankTools");
-  const mostrar = qtd >= 4 || ui.busca || filtrosAtivos() || ui.canal || ui.rapido;
+  const mostrar = qtd >= 4 || ui.busca || filtrosAtivos();
   box.hidden = !mostrar;
   if (!mostrar) return;
   $("#busca").placeholder = ui.vista === "pratos" ? "Buscar prato ou lugar" : "Buscar lugar";
@@ -649,14 +649,14 @@ function renderTools(qtd) {
     const coz = new Map();
     Object.values(S.restaurantes).forEach((r) => { if (r.cozinha) coz.set(norm(r.cozinha), r.cozinha.trim()); });
     const ordens = ui.vista === "pratos" ? ORDENS_P : ORDENS_L;
+    const chip = (k, v, txt, ic) => `<button class="chip" type="button" data-chip="${k}:${v}" aria-pressed="${k === "canal" ? ui.canal === v : !!ui[k]}">${icon(ic)}${txt}</button>`;
     const html =
+      `<div class="chips" role="group" aria-label="Como pedir">${chip("canal", "delivery", "Delivery", "i-moto")}${chip("canal", "local", "No local", "i-plate")}${chip("rapido", "1", "Até " + RAPIDO_MIN + " min", "i-bolt")}</div>` +
       `<label>Cozinha<select id="fCoz" class="inp"><option value="">Todas</option>${[...coz.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).map(([k, v]) => `<option value="${esc(k)}"${ui.cozinha === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>` +
       (ui.vista === "lugares" ? `<label>Reserva<select id="fRes" class="inp"><option value="">Tanto faz</option><option value="sim"${ui.reserva === "sim" ? " selected" : ""}>Precisa reservar</option><option value="nao"${ui.reserva === "nao" ? " selected" : ""}>Sem reserva</option></select></label>` : "") +
       `<label>Ordenar por<select id="fOrd" class="inp">${Object.entries(ordens).map(([k, v]) => `<option value="${k}"${ui.ordem === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>`;
     if (panel.dataset.h !== html) { panel.innerHTML = html; panel.dataset.h = html; }
   }
-  const chip = (k, v, txt, ic) => `<button class="chip" type="button" data-chip="${k}:${v}" aria-pressed="${k === "canal" ? ui.canal === v : !!ui[k]}">${ic ? icon(ic) : ""}${txt}</button>`;
-  $("#fChips").innerHTML = chip("canal", "delivery", "Delivery", "i-moto") + chip("canal", "local", "No local", "i-plate") + chip("rapido", "1", "Até " + RAPIDO_MIN + " min", "i-bolt");
 }
 function ordenar(lista, val, nota) {
   lista.sort((a, b) => {
@@ -678,36 +678,35 @@ function ordenar(lista, val, nota) {
 }
 function rowRest(x, pos) {
   const { r, res, vs } = x;
-  const meta = [metaRest(r), linhaEntrega(r)].filter(Boolean);
-  const foot = [plural(vs.length, "vez", "vezes")];
+  const meta = metaRest(r);
+  const foot = [];
+  // aviso curto primeiro: a nota foi feita sem algum critério
+  const tem = CRITERIOS.filter((c) => res.crit[c.k] != null);
+  if (tem.length === 1) foot.push(`só ${tem[0].nome.toLowerCase()}`);
+  else if (tem.length < CRITERIOS.length) foot.push(`sem ${CRITERIOS.filter((c) => res.crit[c.k] == null).map((c) => c.nome.toLowerCase()).join(" e ")}`);
   if (ui.quem === "casal") {
     foot.push(res.so ? `só ${esc(nomeDe(res.so))} deu nota`
       : `${esc(nomeDe("di"))} ${fmtNota(res.por.di.nota)} · ${esc(nomeDe("tati"))} ${fmtNota(res.por.tati.nota)}`);
   }
-  const falta = CRITERIOS.filter((c) => res.crit[c.k] == null).map((c) => c.nome.toLowerCase());
-  if (falta.length) foot.push(`sem ${falta.join(" e ")}`);
+  if (vs.length >= 2) foot.push(plural(vs.length, "vez", "vezes"));
   return `<li><button class="rrow" type="button" data-rest="${esc(r.id)}">` +
     (pos ? `<span class="pos${pos <= 3 ? " p" + pos : ""}">${pos}</span>` : "") +
     thumb(fotoDoRest(r), emojiDe(r.cozinha, r.nome)) +
     `<span class="rmain"><span class="rname">${esc(r.nome)}</span>` +
-    (meta.length ? `<span class="rmeta">${meta.map((m, i) => (i ? m : esc(m))).join(" · ")}</span>` : "") +
-    `<span class="rfoot num">${foot.join(" · ")}</span></span>` +
+    (meta ? `<span class="rmeta">${esc(meta)}</span>` : "") +
+    (foot.length ? `<span class="rfoot num">${foot.join(" · ")}</span>` : "") + `</span>` +
     `<span class="score ${tier(res.nota)}" aria-label="nota ${fmtNota(res.nota)}">${fmtNota(res.nota)}</span></button></li>`;
 }
 function rowPrato(x, pos, semLugar) {
   const { p, r, res } = x;
-  const meta = semLugar ? [] : [r.nome];
-  const foot = [];
-  if (num(p.preco)) foot.push(fmtReal(p.preco));
-  if (p.porcao) foot.push(esc(p.porcao));
-  const vz = visitasDoPrato(p.id).length;
-  if (vz) foot.push(vz === 1 ? "pedido 1×" : `pedido ${vz}×`);
-  if (res && ui.quem === "casal") foot.push(res.so ? `só ${esc(nomeDe(res.so))}` : `${esc(nomeDe("di"))} ${fmtNota(res.por.di.nota)} · ${esc(nomeDe("tati"))} ${fmtNota(res.por.tati.nota)}`);
+  const meta = [num(p.preco) ? fmtReal(p.preco) : "", semLugar ? "" : r.nome].filter(Boolean);
+  const foot = res && ui.quem === "casal"
+    ? (res.so ? `só ${esc(nomeDe(res.so))} deu nota` : `${esc(nomeDe("di"))} ${fmtNota(res.por.di.nota)} · ${esc(nomeDe("tati"))} ${fmtNota(res.por.tati.nota)}`) : "";
   return `<li><button class="rrow" type="button" data-prato="${esc(p.id)}">` +
     (pos ? `<span class="pos${pos <= 3 ? " p" + pos : ""}">${pos}</span>` : "") +
     thumb(p.fotoId, emojiDe(p.nome, r.cozinha)) +
-    `<span class="rmain"><span class="rname">${esc(p.nome)}</span>${meta.length ? `<span class="rmeta">${esc(meta.join(" · "))}</span>` : ""}` +
-    (foot.length ? `<span class="rfoot num">${foot.join(" · ")}</span>` : "") + `</span>` +
+    `<span class="rmain"><span class="rname">${esc(p.nome)}</span>${meta.length ? `<span class="rmeta num">${esc(meta.join(" · "))}</span>` : ""}` +
+    (foot ? `<span class="rfoot num">${foot}</span>` : "") + `</span>` +
     (res ? `<span class="score ${tier(res.nota)}" aria-label="sabor ${fmtNota(res.nota)}">${fmtNota(res.nota)}</span>` : (p.quero ? `<span class="tag">${icon("i-bookmark")}quero</span>` : "")) +
     `</button></li>`;
 }
@@ -734,7 +733,7 @@ function renderRanking() {
         "Mande o print de um pedido (iFood ou outro app) ou registre uma visita. Cada um dá nota de 0 a 5 para sabor, preço e serviço.",
         btnLer() + `<button class="btn ghost" type="button" data-nova>${icon("i-pen")}Registrar à mão</button>`, "🍽️");
     } else if (ui.quem === "casal") {
-      extra = vazio("Nenhuma nota ainda", "O ranking aparece quando uma experiência tiver nota.", "");
+      extra = vazio("Nenhuma nota ainda", "O ranking aparece quando alguém der nota a um pedido ou visita.", "");
     } else {
       extra = vazio(`Nenhuma nota de ${esc(nomeDe(ui.quem))}`, `Quando ${esc(nomeDe(ui.quem))} der nota, o ranking aparece aqui.`, "");
     }
@@ -746,10 +745,6 @@ function renderRanking() {
     extra += `<h3 class="sec">Sem nota${ui.quem === "casal" ? "" : " de " + esc(nomeDe(ui.quem))}</h3><ul class="plain-list">` +
       semNota.map((x) => `<li><button class="rrow" type="button" data-rest="${esc(x.r.id)}">${thumb(fotoDoRest(x.r), emojiDe(x.r.cozinha, x.r.nome), "sm")}<span class="rmain"><span class="rname">${esc(x.r.nome)}</span><span class="rmeta">${plural(x.vs.length, "vez", "vezes")} · última ${fmtData(x.vs[0].data)}</span></span>${icon("i-chev")}</button></li>`).join("") +
       `</ul>`;
-  }
-  if (comNota.length) {
-    const regua = CRITERIOS.map((c) => `${c.nome} ${pct(c.k)}%`).join(" · ");
-    extra += `<p class="foot-note">${plural(comNota.length, "lugar", "lugares")} com nota · régua: ${regua} · ${S.config.recentes ? "recentes pesam mais" : "média de todas as vezes"}. <button type="button" data-goto="ajustes">Ajustar</button></p>`;
   }
   $("#rankExtra").innerHTML = extra;
 }
@@ -772,46 +767,45 @@ function renderRankPratos() {
   if (!linhas.length) {
     extra = vazio("Nenhum prato ainda", "Os pratos aparecem quando vocês registram o que pediram — mande o print do prato ou do pedido.", btnLer(), "🍝");
   } else if (!comNota.length) {
-    extra = vazio(ui.quem === "casal" ? "Nenhum prato com nota" : `Nenhuma nota de ${esc(nomeDe(ui.quem))}`, "O sabor de cada prato entra quando vocês dão nota numa experiência.", "");
+    extra = vazio(ui.quem === "casal" ? "Nenhum prato com nota" : `Nenhuma nota de ${esc(nomeDe(ui.quem))}`, "O sabor de cada prato entra quando vocês dão nota a ele num pedido ou visita.", "");
   } else if (!lista.length) {
     extra = vazio("Nada com esses filtros", "Mude a busca ou os filtros.", `<button class="btn ghost" type="button" data-limpar>Limpar filtros</button>`);
   }
   const sem = linhas.filter((x) => !x.res && passa(x)).sort((a, b) => (b.p.criado || 0) - (a.p.criado || 0));
   if (sem.length) extra += `<h3 class="sec">Sem nota${ui.quem === "casal" ? "" : " de " + esc(nomeDe(ui.quem))}<small>${sem.length}</small></h3><ul class="plain-list">${sem.map((x) => rowPrato(x, 0)).join("")}</ul>`;
-  if (comNota.length) extra += `<p class="foot-note">A nota do prato é o sabor que vocês deram a ele${S.config.recentes ? " (recentes pesam mais)" : ""}; preço e serviço contam na nota do lugar.</p>`;
   $("#rankExtra").innerHTML = extra;
 }
 
 /* ---------- quero provar ---------- */
 function renderQuero() {
   const comVisita = new Set(Object.values(S.visitas).map((v) => v.rid));
-  const pratos = Object.values(S.pratos).filter((p) => p.quero && S.restaurantes[p.rid]);
+  const pratos = Object.values(S.pratos).filter((p) => p.quero && S.restaurantes[p.rid])
+    .sort((a, b) => (b.atualizado || b.criado || 0) - (a.atualizado || a.criado || 0));
   const comPratoQuero = new Set(pratos.map((p) => p.rid));
-  const lugares = Object.values(S.restaurantes).filter((r) => !comVisita.has(r.id) && !comPratoQuero.has(r.id));
-  const itens = pratos.map((p) => ({ t: "p", x: p, em: p.atualizado || p.criado || 0 }))
-    .concat(lugares.map((r) => ({ t: "r", x: r, em: r.criado || 0 })))
-    .sort((a, b) => b.em - a.em);
-  if (!itens.length) {
+  const lugares = Object.values(S.restaurantes).filter((r) => !comVisita.has(r.id) && !comPratoQuero.has(r.id))
+    .sort((a, b) => (b.criado || 0) - (a.criado || 0));
+  if (!pratos.length && !lugares.length) {
     $("#queroList").innerHTML = vazio("Nada para provar ainda",
       "Viu um prato que deu vontade no iFood? Tire um print e mande pra cá: a foto, o preço e o tempo de entrega vêm junto.",
       btnLer() + `<button class="btn ghost" type="button" data-novarest>${icon("i-pin")}Anotar um lugar</button>`, "🔖");
     return;
   }
-  const card = (it) => {
-    if (it.t === "p") {
-      const p = it.x, r = S.restaurantes[p.rid];
-      const linha = [num(p.preco) ? fmtReal(p.preco) : "", fmtTempo(r.delivery)].filter(Boolean).join(" · ");
-      return `<button class="gcard" type="button" data-prato="${esc(p.id)}"><span class="gimg ph"><span aria-hidden="true">${emojiDe(p.nome, r.cozinha)}</span>${imgFoto(p.fotoId)}</span>` +
-        `<span class="gtxt"><span class="gname">${esc(p.nome)}</span><span class="gsub">${esc(r.nome)}</span>${linha ? `<span class="gprice num">${esc(linha)}</span>` : ""}</span></button>`;
-    }
-    const r = it.x;
-    const linha = [r.reserva ? "precisa reservar" : "", fmtTempo(r.delivery)].filter(Boolean).join(" · ");
-    return `<button class="gcard" type="button" data-rest="${esc(r.id)}"><span class="gimg ph"><span aria-hidden="true">${emojiDe(r.cozinha, r.nome)}</span>${imgFoto(fotoDoRest(r))}</span>` +
-      `<span class="gtxt"><span class="gname">${esc(r.nome)}</span><span class="gsub">${esc(metaRest(r) || "Lugar")}</span>${linha ? `<span class="gprice">${esc(linha)}</span>` : ""}</span></button>`;
+  const card = (p) => {
+    const r = S.restaurantes[p.rid];
+    const linha = [num(p.preco) ? fmtReal(p.preco) : "", fmtTempo(r.delivery)].filter(Boolean).join(" · ");
+    return `<button class="gcard" type="button" data-prato="${esc(p.id)}"><span class="gimg ph"><span aria-hidden="true">${emojiDe(p.nome, r.cozinha)}</span>${imgFoto(p.fotoId)}</span>` +
+      `<span class="gtxt"><span class="gname">${esc(p.nome)}</span><span class="gsub">${esc(r.nome)}</span>${linha ? `<span class="gprice num">${esc(linha)}</span>` : ""}</span></button>`;
   };
-  const partes = [pratos.length ? plural(pratos.length, "prato", "pratos") : "", lugares.length ? plural(lugares.length, "lugar", "lugares") : ""].filter(Boolean);
-  $("#queroList").innerHTML = `<div class="qhead"><b>${itens.length} para provar</b><span>${partes.join(" · ")}</span></div>` +
-    `<div class="grid">${itens.map(card).join("")}</div>`;
+  const row = (r) => {
+    const meta = [metaRest(r) ? esc(metaRest(r)) : "", linhaEntrega(r)].filter(Boolean).join(" · ");
+    return `<li><button class="rrow" type="button" data-rest="${esc(r.id)}">${thumb(fotoDoRest(r), emojiDe(r.cozinha, r.nome), "sm")}` +
+      `<span class="rmain"><span class="rname">${esc(r.nome)}</span>${meta ? `<span class="rmeta">${meta}</span>` : ""}` +
+      (r.reserva ? `<span class="tag">${icon("i-cal")}Reserva</span>` : "") + `</span>${icon("i-chev")}</button></li>`;
+  };
+  let h = "";
+  if (pratos.length) h += `<h3 class="sec">Pratos<small>${pratos.length}</small></h3><div class="grid">${pratos.map(card).join("")}</div>`;
+  if (lugares.length) h += `<h3 class="sec">Lugares<small>${lugares.length}</small></h3><ul class="plain-list">${lugares.map(row).join("")}</ul>`;
+  $("#queroList").innerHTML = h;
 }
 
 /* ---------- diário ---------- */
@@ -851,18 +845,17 @@ function rowVisita(v, comLugar) {
 function renderDiario() {
   const vs = Object.values(S.visitas).filter((v) => S.restaurantes[v.rid]).sort(porDataDesc);
   if (!vs.length) {
-    $("#diario").innerHTML = vazio("Nenhuma experiência ainda", "Cada pedido ou ida a um restaurante vira uma página aqui, com os pratos e as notas da vez.",
+    $("#diario").innerHTML = vazio("Nada registrado ainda", "Cada pedido ou ida a um restaurante vira uma página aqui, com os pratos e as notas da vez.",
       btnLer() + `<button class="btn ghost" type="button" data-nova>${icon("i-pen")}Registrar à mão</button>`, "📖");
     return;
   }
   const lugares = new Set(vs.map((v) => v.rid)).size;
   const gastos = vs.map(gastoDe).filter(num);
   const total = gastos.reduce((a, b) => a + b, 0);
-  let h = `<div class="dsum"><div><b>${vs.length}</b><span>${vs.length === 1 ? "experiência" : "experiências"}</span></div>` +
-    `<div><b>${lugares}</b><span>${lugares === 1 ? "lugar" : "lugares"}</span></div>` +
-    `<div><b>${gastos.length ? fmtReal(Math.round(total)) : "–"}</b><span>gasto</span></div></div>`;
   const porMes = new Map();
   vs.forEach((v) => { const m = (v.data || "").slice(0, 7); if (!porMes.has(m)) porMes.set(m, []); porMes.get(m).push(v); });
+  // total geral numa linha (só com mais de um mês: com um mês só, o cabeçalho do mês já diz o mesmo)
+  let h = porMes.size > 1 ? `<p class="dline num">${[plural(vs.length, "vez", "vezes"), plural(lugares, "lugar", "lugares"), gastos.length ? fmtReal(Math.round(total)) + " no total" : ""].filter(Boolean).join(" · ")}</p>` : "";
   for (const [m, lista] of porMes) {
     const [y, mm] = m.split("-").map(Number);
     const gm = lista.map(gastoDe).filter(num).reduce((a, b) => a + b, 0);
@@ -883,8 +876,6 @@ function renderAjustes() {
       `<span class="stepper"><button type="button" data-peso="${c.k}" data-d="-1" aria-label="Diminuir peso de ${c.nome}"${podeTirar ? "" : " disabled"}>−</button>` +
       `<b>${pct(c.k)}%</b><button type="button" data-peso="${c.k}" data-d="1" aria-label="Aumentar peso de ${c.nome}"${v < PESO_MAX ? "" : " disabled"}>+</button></span></div>`;
   }).join("");
-  const stack = CRITERIOS.map((c) => `<i style="width:${(Pp[c.k] / total) * 100}%"></i>`).join("");
-  const legend = CRITERIOS.map((c, i) => `<span><i style="background:var(${["--ink", "--muted", "--line"][i]})"></i>${c.nome}</span>`).join("");
   const ex = { sabor: 5, preco: 3, servico: 4 };
   const padrao = igual(Pp, PESOS_PADRAO);
   const tema = temaSalvo();
@@ -893,25 +884,25 @@ function renderAjustes() {
   const status = pend ? `${plural(pend, "alteração esperando", "alterações esperando")} internet.`
     : cloudOk ? "Tudo sincronizado com a nuvem — o que um grava, o outro vê."
     : "Sem conexão agora: usando a cópia do aparelho.";
-  const euOpts = [["di", nomeDe("di")], ["tati", nomeDe("tati")], ["", "Não dizer"]];
+  const euAtual = euSalvo();
+  const euOpts = [["di", nomeDe("di")], ["tati", nomeDe("tati")], ["ambos", "Os dois"]];
 
   $("#ajustes").innerHTML =
-    `<div class="card"><h2>Régua da nota</h2><p class="sub">Quanto cada critério pesa na nota do lugar. Vale para os dois. O sabor é dado prato a prato.</p>${linhas}` +
-    `<div class="stack" aria-hidden="true">${stack}</div><div class="legend">${legend}</div>` +
+    `<div class="card"><h2>Régua da nota</h2><p class="sub">O sabor é dado prato a prato.</p>${linhas}` +
     `<div class="example">Exemplo: sabor 5 · preço 3 · serviço 4 → nota <b>${fmtNota(notaPonderada(ex))}</b></div>` +
     (padrao ? "" : `<button class="linkbtn" type="button" data-pesopadrao>Voltar ao padrão (sabor 50% · preço 30% · serviço 20%)</button>`) +
     `</div>` +
-    `<div class="card"><h2>Notas ao longo do tempo</h2><p class="sub">Cada experiência guarda a nota da vez; a do lugar e a do prato juntam todas.</p>` +
-    `<label class="switchrow"><span><span class="st">Recentes pesam mais</span><br><span class="sd">Ligado: cada experiência mais antiga vale 70% da seguinte, e o ranking acompanha se o lugar melhorou ou piorou. Desligado: média simples.</span></span>` +
+    `<div class="card"><h2>Notas ao longo do tempo</h2>` +
+    `<label class="switchrow"><span><span class="st">Recentes pesam mais</span><br><span class="sd">Cada vez mais antiga vale 70% da seguinte.</span></span>` +
     `<input type="checkbox" class="sw" id="cfgRecentes"${S.config.recentes ? " checked" : ""}></label></div>` +
-    `<div class="card"><h2>Este celular é de</h2><p class="sub">Na hora de dar nota, o bloco de quem usa o celular vem aberto primeiro. Fica guardado só aqui.</p>` +
-    `<div class="seg" role="group" aria-label="Este celular é de">${euOpts.map(([k, n]) => `<button type="button" data-eu="${k}" aria-pressed="${eu === k}">${esc(n)}</button>`).join("")}</div></div>` +
-    `<div class="card"><h2>Nomes</h2><p class="sub">Aparecem no ranking e nas notas.</p><div class="two">` +
+    `<div class="card"><h2>Este celular é de</h2><p class="sub">Abre primeiro as notas dessa pessoa.</p>` +
+    `<div class="seg" role="group" aria-label="Este celular é de">${euOpts.map(([k, n]) => `<button type="button" data-eu="${k}" aria-pressed="${euAtual === k}">${esc(n)}</button>`).join("")}</div></div>` +
+    `<div class="card"><h2>Nomes</h2><div class="two">` +
     PESSOAS.map((p) => `<label class="field"><span>${p === "di" ? "Pessoa 1" : "Pessoa 2"}</span><input class="inp" id="nome-${p}" maxlength="20" value="${esc(nomeDe(p))}"></label>`).join("") +
     `</div></div>` +
-    `<div class="card"><h2>Aparência</h2><p class="sub">Automático segue o modo do celular. Fica guardado só neste aparelho.</p>` +
+    `<div class="card"><h2>Aparência</h2>` +
     `<div class="seg" role="group" aria-label="Tema">${temas.map(([k, n]) => `<button type="button" data-tema="${k}" aria-pressed="${tema === k}">${n}</button>`).join("")}</div></div>` +
-    `<div class="card"><h2>Leitor de prints</h2><p class="sub">Lê o texto do print no próprio celular — nada é enviado para fora. Na primeira leitura ele baixa ~5 MB (uma vez só). No Android, com o app instalado, dá para compartilhar o print direto do iFood ou da galeria para o Nossa Mesa.</p>` +
+    `<div class="card"><h2>Leitor de prints</h2><p class="sub">Lê no celular, sem enviar nada. Baixa ~5 MB na 1ª vez.<br>No Android: Compartilhar → Nossa Mesa.</p>` +
     `<button class="btn ghost" type="button" data-aquecer>Baixar o leitor agora</button></div>` +
     `<div class="card"><h2>Dados</h2><p class="sub">${status}</p><div class="btnrow">` +
     `<button class="btn ghost" type="button" data-exportar>Exportar</button><button class="btn ghost" type="button" data-importar>Importar</button></div></div>`;
@@ -1013,7 +1004,7 @@ function renderRest() {
   let b = hero(fotoDoRest(r), emojiDe(r.cozinha, r.nome));
   const linha2 = [metaRest(r), linhaEntrega(r)].filter(Boolean);
   const app = num(d.notaApp) ? `${icon("i-star")}${fmtNota(d.notaApp)} no app${num(d.avaliacoes) ? " (" + d.avaliacoes.toLocaleString("pt-BR") + ")" : ""}` : "";
-  b += `<div class="pill"><span class="pt"><b>${esc(r.nome)}</b>` +
+  b += `<div class="pill loja"><span class="pt"><b>${esc(r.nome)}</b>` +
     (linha2.length ? `<small>${linha2.map((m, i) => (i ? m : esc(m))).join(" · ")}</small>` : "") +
     (app ? `<small>${app}</small>` : "") + `</span></div>`;
 
@@ -1026,10 +1017,11 @@ function renderRest() {
     if (hr && q === "casal" && casal.so) sub += ` · só ${nomeDe(casal.so)} deu nota`;
     b += `<div class="det-hero"><span class="score xl ${tier(hr && hr.nota)}">${fmtNota(hr && hr.nota)}</span>` +
       `<span><b>${esc(q === "casal" ? "Nota do casal" : "Nota de " + nomeDe(q))}</b><small>${esc(sub)}</small></span></div>`;
+    const soDelivery = vs.every((v) => v.tipo === "delivery");
     const cel = (res, k) => `<div class="c">${fmtNota(res && res.crit[k])}</div>`;
     const tot = (res) => `<div class="c tot">${fmtNota(res && res.nota)}</div>`;
     b += `<div class="ctable"><div>Critério</div><div class="c">${esc(nomeDe("di"))}</div><div class="c">${esc(nomeDe("tati"))}</div><div class="c">Casal</div>` +
-      CRITERIOS.map((c) => `<div class="k">${c.nome}<small>peso ${pct(c.k)}%</small></div>${cel(por.di, c.k)}${cel(por.tati, c.k)}${cel(casal, c.k)}`).join("") +
+      CRITERIOS.map((c) => `<div class="k">${c.k === "servico" && soDelivery ? "Entrega" : c.nome}<small>peso ${pct(c.k)}%</small></div>${cel(por.di, c.k)}${cel(por.tati, c.k)}${cel(casal, c.k)}`).join("") +
       `<div class="k tot">Nota</div>${tot(por.di)}${tot(por.tati)}${tot(casal)}</div>`;
     const gastos = vs.map(gastoDe).filter(num);
     let linha = `Última vez ${fmtData(vs[0].data)}`;
@@ -1038,7 +1030,7 @@ function renderRest() {
   }
   const link = safeUrl(r.link);
   const tags = [];
-  if (r.reserva) tags.push(`<span class="chip">${icon("i-cal")}Precisa de reserva</span>`);
+  if (r.reserva) tags.push(`<span class="tag">${icon("i-cal")}Precisa de reserva</span>`);
   if (link) tags.push(`<a class="chip" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${icon("i-ext")}Abrir link</a>`);
   if (tags.length) b += `<div class="det-tags">${tags.join("")}</div>`;
   if (r.reserva && r.comoReservar) b += `<p class="det-line">Como reservar: ${esc(r.comoReservar)}</p>`;
@@ -1047,7 +1039,7 @@ function renderRest() {
   const ps = pratosDo(r.id).map((p) => ({ p, r, res: resumoPrato(ui.quem, p.id) }));
   ps.sort((a, b2) => ((b2.res && b2.res.nota) || -1) - ((a.res && a.res.nota) || -1) || (b2.p.criado || 0) - (a.p.criado || 0));
   if (ps.length) b += `<h3 class="sec">Pratos<small>${ps.length}</small></h3><ul class="plain-list">${ps.map((x) => rowPrato(x, 0, true)).join("")}</ul>`;
-  if (vs.length) b += `<h3 class="sec">Experiências<small>${vs.length}</small></h3><div class="vlist">${vs.map((v) => rowVisita(v, false)).join("")}</div>`;
+  if (vs.length) b += `<h3 class="sec">Histórico<small>${vs.length}</small></h3><div class="vlist">${vs.map((v) => rowVisita(v, false)).join("")}</div>`;
   else b += `<p class="det-line" style="margin-top:16px">Vocês ainda não foram — está em Salvos.</p>`;
 
   const acts = `<button class="icon-btn" type="button" data-editrest="${esc(r.id)}" aria-label="Editar restaurante">${icon("i-edit")}</button>`;
@@ -1357,6 +1349,7 @@ function novaVisita(rid, volta, pre) {
     notas: { di: { pratos: {} }, tati: { pratos: {} } },
     taxa: num(pre.taxa) ? (pre.taxa === 0 ? "0" : fmtInput(pre.taxa)) : "", tempo: "", gasto: num(pre.gasto) ? fmtInput(pre.gasto) : "",
     pedidos: "", obs: "", addNome: "", addPreco: "", orig: null, abertos: abertosPadrao(),
+    resumoAberto: !(r && pre.itens && pre.itens.length),
   };
   preencherTaxa();
   openSheet({ t: "visita", volta });
@@ -1385,6 +1378,7 @@ function editarVisita(vid, volta) {
     taxa: num(v.taxa) ? (v.taxa === 0 ? "0" : fmtInput(v.taxa)) : "", tempo: num(v.tempo) ? String(v.tempo) : "",
     gasto: num(v.gasto) ? fmtInput(v.gasto) : "", pedidos: v.pedidos || "", obs: v.obs || "", addNome: "", addPreco: "",
     orig: clone(v), abertos: abertosPadrao(),
+    resumoAberto: !(S.restaurantes[v.rid] && itensDe(v).length),
   };
   openSheet({ t: "visita", volta });
 }
@@ -1474,8 +1468,7 @@ function rateRow(p, c, primeiro) {
   const key = p + "|" + (c.pid ? "prato:" + c.pid : c.k);
   const btns = [0, 1, 2, 3, 4, 5].map((i) =>
     `<button type="button" data-rate="${esc(key)}|${i}" aria-pressed="${v === i}" aria-label="${esc(c.nome)} ${i}">${i}</button>`).join("");
-  const peso = c.k === "sabor" && F.itens.length > 1 ? `peso ${pct("sabor")}% (média)` : `peso ${pct(c.k)}%`;
-  return `<div class="rate"><div class="rl"><b>${esc(c.nome)}</b><span>${peso}</span></div>` +
+  return `<div class="rate"><div class="rl"><b>${esc(c.nome)}</b></div>` +
     `<div class="steps" role="group" aria-label="${esc(c.nome)} — ${esc(nomeDe(p))}">${btns}</div>` +
     `<div class="rh" data-hint="${esc(key)}">${esc(hintTexto(p, c, v, primeiro))}</div></div>`;
 }
@@ -1499,7 +1492,7 @@ function blocoPessoa(p, primeiro) {
 }
 function htmlBlocos() {
   let h = "";
-  if (!eu) h += `<div class="eu"><p>Quem está dando nota neste celular?</p><div class="who">${PESSOAS.map((p) => `<button type="button" data-seteu="${p}">${esc(nomeDe(p))}</button>`).join("")}</div></div>`;
+  if (euSalvo() === null) h += `<div class="eu"><p>Quem está dando nota neste celular?</p><div class="who">${PESSOAS.map((p) => `<button type="button" data-seteu="${p}">${esc(nomeDe(p))}</button>`).join("")}<button type="button" data-seteu="ambos">Os dois</button></div></div>`;
   const ordem = eu ? [eu, eu === "di" ? "tati" : "di"] : PESSOAS;
   const quem = ordem.filter((p) => F.quem[p]);
   return h + quem.map((p, i) => blocoPessoa(p, i === 0)).join("");
@@ -1520,12 +1513,24 @@ function atualizaTotais() {
   const lbl = $("#vTotalLbl");
   if (lbl) lbl.textContent = "Nota da vez" + (F.quem.di && F.quem.tati ? " (casal)" : "");
 }
+/* linha do bloco recolhível: restaurante · data · pratos · total */
+function resumoForm() {
+  const r = F.rid && S.restaurantes[F.rid];
+  const nq = F.itens.reduce((a, it) => a + (it.qtd || 1), 0);
+  const s = somaItens();
+  const tx = F.tipo === "delivery" ? parseTaxa(F.taxa) : null;
+  const g = parseReal(F.gasto);
+  const tot = num(g) ? g : s ? s + (num(tx) ? tx : 0) : null;
+  const partes = [fmtData(F.data), nq ? plural(nq, "prato", "pratos") : "sem pratos", num(tot) ? fmtReal(tot) : ""].filter(Boolean);
+  return `<b>${esc(r ? r.nome : F.nome.trim() || "Restaurante")}</b><small class="num">${esc(partes.join(" · "))}</small>`;
+}
+function atualizaResumo() { const el = $("#vResumoSum"); if (el) el.innerHTML = resumoForm(); }
+function abrirResumo() { F.resumoAberto = true; const d = $("#vResumo"); if (d) d.open = true; }
 function renderVisitaForm() {
   const tipos = [["delivery", "Delivery", "i-moto"], ["local", "No local", "i-plate"]];
   const quem = PESSOAS.map((p) => `<button type="button" data-quem="${p}" aria-pressed="${!!F.quem[p]}">${esc(nomeDe(p))}</button>`).join("");
   const del = F.tipo === "delivery";
-  const body =
-    `<div class="who" role="group" aria-label="Tipo">${tipos.map(([k, n, ic]) => `<button type="button" data-tipo="${k}" aria-pressed="${F.tipo === k}">${icon(ic)}${n}</button>`).join("")}</div>` +
+  const campos =
     `<div id="vRest">${htmlPicker()}</div>` +
     `<div class="two"><label class="field"><span>Data</span><input id="vData" type="date" class="inp" value="${esc(F.data)}" max="${ymd(new Date())}"></label>` +
     `<div class="field"><span>${del ? "Quem pediu" : "Quem foi"}</span><div class="who check" style="margin:0">${quem}</div></div></div>` +
@@ -1533,17 +1538,24 @@ function renderVisitaForm() {
     (del ? `<div class="two"><label class="field"><span>Taxa de entrega (R$)</span><input id="vTaxa" class="inp" inputmode="decimal" placeholder="0 = grátis" value="${esc(F.taxa)}"></label>` +
       `<label class="field"><span>Chegou em (min)</span><input id="vTempo" class="inp" inputmode="numeric" placeholder="opcional" value="${esc(F.tempo)}"></label></div>` : "") +
     `<label class="field"><span>Gasto total (R$)</span><input id="vGasto" class="inp" inputmode="decimal" placeholder="${somaItens() ? "calculado pelos pratos" : "opcional"}" value="${esc(F.gasto)}"></label>` +
-    `<p class="calc" id="vCalc">${htmlCalc()}</p>` +
+    `<p class="calc" id="vCalc">${htmlCalc()}</p>`;
+  const body =
+    `<div class="seg tipo" role="group" aria-label="Tipo">${tipos.map(([k, n, ic]) => `<button type="button" data-tipo="${k}" aria-pressed="${F.tipo === k}">${icon(ic)}${n}</button>`).join("")}</div>` +
+    `<details class="resumo" id="vResumo"${F.resumoAberto ? " open" : ""}><summary><span class="rs" id="vResumoSum">${resumoForm()}</span>${icon("i-chev", "chev")}</summary>` +
+    `<div class="rbody">${campos}</div></details>` +
     `<div id="pblocks">${htmlBlocos()}</div>` +
     (F.pedidos ? `<label class="field"><span>O que pediram (anotação antiga)</span><textarea id="vPed" class="inp" rows="2" maxlength="500">${esc(F.pedidos)}</textarea></label>` : "") +
-    `<label class="field"><span>Como foi</span><textarea id="vObs" class="inp" rows="3" maxlength="1000" placeholder="O que marcou? Pediriam de novo?">${esc(F.obs)}</textarea></label>`;
+    `<label class="field"><span>Como foi</span><textarea id="vObs" class="inp" rows="3" maxlength="1000" placeholder="O que marcou? Pediriam de novo?">${esc(F.obs)}</textarea></label>` +
+    (F.id ? `<button class="btn danger block" type="button" data-delvisita="${esc(F.id)}">${del ? "Excluir pedido" : F.tipo === "local" ? "Excluir visita" : "Excluir registro"}</button>` : "");
   const nt = notaRascunho();
   const foot = `<div class="total"><span id="vTotalLbl">Nota da vez${F.quem.di && F.quem.tati ? " (casal)" : ""}</span><span id="vTotal" class="score sm ${tier(nt)}">${notaOuSem(nt)}</span></div>` +
     `<button class="btn block" type="button" data-salvarvisita>Salvar</button>`;
-  const acts = F.id ? `<button class="icon-btn" type="button" data-delvisita="${esc(F.id)}" aria-label="Excluir">${icon("i-trash")}</button>` : "";
-  setSheet(F.id ? "Editar experiência" : del ? "Novo pedido" : F.tipo === "local" ? "Nova visita" : "Nova experiência", F.id ? "" : "A experiência da vez", acts, body, foot);
+  const titulo = F.id ? (del ? "Editar pedido" : F.tipo === "local" ? "Editar visita" : "Editar registro")
+    : del ? "Novo pedido" : F.tipo === "local" ? "Nova visita" : "Registrar";
+  setSheet(titulo, "", "", body, foot);
 }
 function refazItens() {
+  atualizaResumo();
   const box = $("#vItens");
   if (box) box.innerHTML = htmlItens();
   const pb = $("#pblocks");
@@ -1573,7 +1585,7 @@ function salvarVisita() {
   const agora = Date.now();
   if (!rid) {
     const nome = F.nome.trim();
-    if (!nome) { toast("Escolha ou digite o restaurante"); const i = $("#vNome"); if (i) i.focus(); return; }
+    if (!nome) { toast("Escolha ou digite o restaurante"); abrirResumo(); const i = $("#vNome"); if (i) i.focus(); return; }
     const existe = acharRest(nome);
     if (existe) rid = existe.id;
     else {
@@ -1583,7 +1595,7 @@ function salvarVisita() {
       rid = r.id;
     }
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(F.data)) { toast("Escolha a data"); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(F.data)) { toast("Escolha a data"); abrirResumo(); return; }
   // pratos: os novos entram no cardápio do lugar; quem foi pedido sai do "quero provar"
   if (F.addNome.trim()) adicionarItemNovo();
   const itens = {};
@@ -1680,7 +1692,7 @@ function excluirVisita(vid) {
   const snap = clone(v);
   voltarOuFechar();
   mutate({ m: "DELETE", p: "visitas/" + vid });
-  showUndo("Experiência excluída", () => mutate({ m: "PUT", p: "visitas/" + vid, b: snap }));
+  showUndo(v.tipo === "delivery" ? "Pedido excluído" : v.tipo === "local" ? "Visita excluída" : "Registro excluído", () => mutate({ m: "PUT", p: "visitas/" + vid, b: snap }));
 }
 
 /* ---------- formulário do restaurante ---------- */
@@ -1752,8 +1764,9 @@ function excluirRest(rid) {
   const r = S.restaurantes[rid];
   if (!r) return;
   const vs = visitasDo(rid), ps = pratosDo(rid);
-  const partes = [vs.length ? plural(vs.length, "experiência", "experiências") : "", ps.length ? plural(ps.length, "prato", "pratos") : ""].filter(Boolean);
-  if (!confirm(`Excluir "${r.nome}"${partes.length ? " com " + partes.join(" e ") : ""}?`)) return;
+  const nd = vs.filter((v) => v.tipo === "delivery").length, nl = vs.length - nd;
+  const partes = [nd ? plural(nd, "pedido", "pedidos") : "", nl ? plural(nl, "visita", "visitas") : "", ps.length ? plural(ps.length, "prato", "pratos") : ""].filter(Boolean);
+  if (!confirm(`Excluir "${r.nome}"${partes.length ? " com " + (partes.length > 1 ? partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1] : partes[0]) : ""}?`)) return;
   const snapR = clone(r), snapV = vs.map(clone), snapP = ps.map(clone);
   closeSheet();
   mutate(vs.map((v) => ({ m: "DELETE", p: "visitas/" + v.id })).concat(ps.map((p) => ({ m: "DELETE", p: "pratos/" + p.id }))).concat([{ m: "DELETE", p: "restaurantes/" + rid }]));
@@ -1796,7 +1809,7 @@ function excluirPrato(pid) {
   const p = S.pratos[pid];
   if (!p) return;
   const vz = visitasDoPrato(pid).length;
-  if (!confirm(`Excluir "${p.nome}"?${vz ? `\nAs ${vz === 1 ? "experiência continua" : vz + " experiências continuam"} com o nome dele.` : ""}`)) return;
+  if (!confirm(`Excluir "${p.nome}"?${vz ? `\nEle continua no Diário (${plural(vz, "vez", "vezes")}).` : ""}`)) return;
   const snap = clone(p);
   const rid = p.rid;
   F = R = P = null;
@@ -1842,9 +1855,13 @@ function setTema(t) {
   aplicarTema();
   if (ui.tab === "ajustes") renderAjustes();
 }
+/* de quem é este celular: "di" | "tati" | "ambos" (celular dos dois: as duas notas abertas) · null = ninguém escolheu ainda */
+function euSalvo() {
+  try { const x = localStorage.getItem(LS_EU); return x === null ? null : PESSOAS.includes(x) ? x : "ambos"; } catch (e) { return null; }
+}
 function setEu(p) {
-  eu = p === "di" || p === "tati" ? p : "";
-  try { localStorage.setItem(LS_EU, eu); } catch (e) {}
+  eu = PESSOAS.includes(p) ? p : "";
+  try { localStorage.setItem(LS_EU, eu || "ambos"); } catch (e) {}
 }
 function exportar() {
   const dados = { app: "nossa-mesa", versao: 2, exportado: new Date().toISOString(), restaurantes: S.restaurantes, pratos: S.pratos, visitas: S.visitas, config: S.config };
@@ -1862,7 +1879,7 @@ function importar(file) {
     try { d = JSON.parse(fr.result); } catch (e) { toast("Arquivo inválido"); return; }
     if (!d || typeof d !== "object" || typeof d.restaurantes !== "object") { toast("Esse arquivo não é um backup do Nossa Mesa"); return; }
     const nr = Object.keys(d.restaurantes || {}).length, np = Object.keys(d.pratos || {}).length, nv = Object.keys(d.visitas || {}).length;
-    if (!confirm(`Substituir TODOS os dados (nos dois celulares) pelos do arquivo?\n${nr} restaurantes · ${np} pratos · ${nv} experiências`)) return;
+    if (!confirm(`Substituir TODOS os dados (nos dois celulares) pelos do arquivo?\n${nr} restaurantes · ${np} pratos · ${nv} pedidos e visitas`)) return;
     mutate([
       { m: "PUT", p: "restaurantes", b: d.restaurantes || {} },
       { m: "PUT", p: "pratos", b: d.pratos || {} },
@@ -1979,7 +1996,7 @@ function onClick(e) {
   else if (d.fold) { F.abertos[d.fold] = !(F.abertos[d.fold] !== false); $("#pblocks").innerHTML = htmlBlocos(); atualizaTotais(); }
   else if (d.seteu) { setEu(d.seteu); F.abertos = abertosPadrao(); $("#pblocks").innerHTML = htmlBlocos(); atualizaTotais(); }
   else if (d.eu !== undefined) { setEu(d.eu); renderAjustes(); }
-  else if (d.tipo) { F.tipo = F.tipo === d.tipo ? "" : d.tipo; preencherTaxa(); renderSheet(); }
+  else if (d.tipo) { if (F.tipo === d.tipo) return; F.tipo = d.tipo; preencherTaxa(); renderSheet(); }
   else if (d.quem) {
     const p = d.quem;
     if (F.quem[p] && !PESSOAS.some((x) => x !== p && F.quem[x])) { toast("Pelo menos uma pessoa"); return; }
@@ -1989,7 +2006,7 @@ function onClick(e) {
     atualizaTotais();
   }
   else if (d.pick) { F.rid = d.pick; F.nome = ""; if (!F.tipo) { const r = S.restaurantes[F.rid]; if (r && r.delivery) F.tipo = "delivery"; } preencherTaxa(); renderSheet(); }
-  else if (d.trocar !== undefined) { F.rid = null; renderSheet(); const i = $("#vNome"); if (i) i.focus(); }
+  else if (d.trocar !== undefined) { F.rid = null; F.resumoAberto = true; renderSheet(); const i = $("#vNome"); if (i) i.focus(); }
   else if (d.iqtd) { const [i, dd] = d.iqtd.split(":").map(Number); const it = F.itens[i]; if (it) { it.qtd = Math.max(1, Math.min(20, it.qtd + dd)); refazItens(); } }
   else if (d.idel !== undefined) { const it = F.itens[Number(d.idel)]; if (it) { F.itens.splice(Number(d.idel), 1); PESSOAS.forEach((p) => { delete F.notas[p].pratos[it.pid]; }); refazItens(); } }
   else if (d.addp) {
@@ -2035,10 +2052,10 @@ function onInput(e) {
     return;
   }
   if (F) {
-    if (id === "vNome") { F.nome = el.value; $("#vSugs").innerHTML = htmlSugs(); $("#vNovo").innerHTML = htmlNovo(); return; }
-    if (id === "vData") F.data = el.value;
-    else if (id === "vGasto") { F.gasto = el.value; const c = $("#vCalc"); if (c) c.innerHTML = htmlCalc(); }
-    else if (id === "vTaxa") { F.taxa = el.value; const c = $("#vCalc"); if (c) c.innerHTML = htmlCalc(); }
+    if (id === "vNome") { F.nome = el.value; $("#vSugs").innerHTML = htmlSugs(); $("#vNovo").innerHTML = htmlNovo(); atualizaResumo(); return; }
+    if (id === "vData") { F.data = el.value; atualizaResumo(); }
+    else if (id === "vGasto") { F.gasto = el.value; const c = $("#vCalc"); if (c) c.innerHTML = htmlCalc(); atualizaResumo(); }
+    else if (id === "vTaxa") { F.taxa = el.value; const c = $("#vCalc"); if (c) c.innerHTML = htmlCalc(); atualizaResumo(); }
     else if (id === "vTempo") F.tempo = el.value;
     else if (id === "vPed") F.pedidos = el.value;
     else if (id === "vObs") F.obs = el.value;
@@ -2053,7 +2070,7 @@ function onInput(e) {
       const b = $("[data-addnovo]"); if (b) b.disabled = !F.addNome.trim();
     }
     else if (id === "vAddPreco") F.addPreco = el.value;
-    else if (el.dataset.ipreco !== undefined) { const it = F.itens[Number(el.dataset.ipreco)]; if (it) { it.preco = el.value; const c = $("#vCalc"); if (c) c.innerHTML = htmlCalc(); const g = $("#vGasto"); if (g) g.placeholder = somaItens() ? "calculado pelos pratos" : "opcional"; } }
+    else if (el.dataset.ipreco !== undefined) { const it = F.itens[Number(el.dataset.ipreco)]; if (it) { it.preco = el.value; const c = $("#vCalc"); if (c) c.innerHTML = htmlCalc(); const g = $("#vGasto"); if (g) g.placeholder = somaItens() ? "calculado pelos pratos" : "opcional"; atualizaResumo(); } }
   }
   if (R) {
     if (id === "rNome") R.nome = el.value;
@@ -2161,6 +2178,8 @@ function boot() {
   document.addEventListener("input", onInput);
   document.addEventListener("change", onChange);
   document.addEventListener("keydown", onKey);
+  // "toggle" não sobe pela árvore: escuta na captura para lembrar se o bloco do pedido está aberto
+  document.addEventListener("toggle", (e) => { if (F && e.target && e.target.id === "vResumo") F.resumoAberto = e.target.open; }, true);
   window.addEventListener("popstate", onPop);
 
   loadLocal();
