@@ -560,62 +560,102 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   Firebase** (`route(/firebaseio/, abort)`) para não sujar os dados reais; OCR testado com print sintético gerado no
   Chromium (o navegador de teste precisa do proxy do ambiente para baixar o Tesseract).
 
-## App 9 — 🍽️ Nossa Mesa (Di & Tati) — *restaurantes do casal*
+## App 9 — 🍽️ Nossa Mesa (Di & Tati) — *pratos e lugares do casal*
 - **URL:** https://diogoribeir.github.io/app/culinaria/
-- **Pasta:** `culinaria/` — HTML/CSS/JS puro, PWA (manifest + `sw.js` rede-primeiro). 4 abas na barra inferior:
-  🏆 **Ranking** · 📖 **Diário** · 🔖 **Quero ir** · ⚙ **Ajustes**, e o botão flutuante **＋ Visita** (ação principal;
-  na aba Quero ir ele vira **＋ Lugar** — sem botão repetido em cada card, o "Fomos! Registrar visita" fica no painel do lugar).
-  Identidade própria (não segue os outros apps): tons de terracota/creme, títulos em serifa do sistema.
-- **Régua (pedido do Diogo, dez/2026):** cada pessoa dá nota **0 a 5** (inteiros, controle de 6 botões) em **Sabor,
-  Preço, Serviço**. Nota = média ponderada pelos **pesos** (padrão **5 · 3 · 2** = 50% · 30% · 20%: *"o sabor vale
-  mais, preço, serviço"*), **ajustáveis** em Ajustes (− / + mexe no peso interno 0–10, a tela mostra só o **%** — um "5" ao lado de "50%" parecia
-  nota; exemplo calculado). Critério sem nota
-  (ex.: delivery sem serviço) fica fora da conta e os pesos dos outros se renormalizam (`notaPonderada`). Preço = custo-benefício
-  (5 = vale cada real).
-- **Experiência da vez = VISITA** (`visitas/<id>`: `rid`, `data`, `quem:{di,tati}`, `notas:{di:{sabor,preco,servico}, tati:{…}}`,
-  `gasto`, `pedidos`, `obs`). A nota de um restaurante junta todas as visitas de cada pessoa (`resumoPessoa`): média
-  simples ou, com **"Recentes pesam mais"** ligado (`config.recentes`), cada visita mais antiga vale 70% da seguinte
-  (`DECAIMENTO`). **Calibrar:** no formulário, ao escolher uma nota aparece *"Também 4: X, Y"* (outros lugares em que a
-  mesma pessoa deu a mesma nota naquele critério, `mesmaNota`) e *"Última vez aqui: …"*.
-- **Rankings:** segmentado **Casal · Di · Tati** (`ui.quem`, lembrado no aparelho). Casal = média das notas dos dois
-  (se só um avaliou, vale a dele/dela com o aviso "só X deu nota"). Busca + painel **Filtros** recolhível (cozinha,
-  reserva, ordenar por nota/sabor/preço/serviço/visitas/recente) que só aparece com ≥ 4 restaurantes; empate = mesma posição.
-  Restaurante com visita mas sem nota da pessoa vai pra lista "Sem nota de X" embaixo. Nota sem algum critério ganha o
-  selo **"sem preço e serviço"** no card (senão um lugar só com Sabor ficava em 1º sem ninguém perceber).
-- **Restaurante** (`restaurantes/<id>`): nome, cozinha (sugestões `COZINHAS` + as já usadas), bairro, **`reserva`
-  (check "Precisa de reserva")** + `comoReservar`, `link` (só http/https, normalizado), `obs`. Sem visita = aparece em
-  **Quero ir**; restaurante novo também nasce direto no formulário de visita (digitando o nome).
-- **Tema:** Automático · Claro · Escuro (Ajustes, e o botão ☾/☀ no topo troca direto), guardado só no aparelho
-  (`culinaria:tema`), resolvido num `<script>` no `<head>` antes de pintar. **Contraste medido**: todo texto ≥ 4,5:1
-  nos dois temas (o teste com Playwright audita os elementos renderizados — manter isso ao mexer em cor).
-- **Visual (dez/2026, 1ª rodada do `critico-visual`):** **terracota só em ação e estado ativo** (botões, aba ativa, nota
-  escolhida, links) — informação fica neutra: o selo "Precisa de reserva" é cinza e as **barras dos critérios saíram**
-  do card do ranking (ficam só os números; a nota colorida é o único bloco de cor do card). Reserva no card = atributo na
-  linha de meta (`📅 Reserva`, separado por espaço, sem "·" que sobraria quando a linha quebra). Diário e Quero ir **sem
-  título** (a barra de abas já diz onde você está). **Detalhe:** UMA nota em destaque — a do ranking de onde veio
-  (`ui.quem`: Casal/Di/Tati) — e a tabela critério × pessoa fecha com a linha **Nota** (a conta inteira à vista);
-  embaixo, "Última visita … · gasto médio …". Cards: **claro = sombra sem borda; escuro = borda sem sombra** (um recurso de
-  separação por card, como no Material 3). "Quem foi" com ✓ (o estado não depende só da cor). Faixa ≥ 4,5 com verde mais
-  forte no claro (`--t1b #B5E2C2`: ΔE 7,8 → 15,7 contra a faixa 3,5–4,4). Escala: fontes **13 · 16 · 19 · 22 · 28**,
-  raios **12 · 16 · 22**. Alvos ≥ 44px (chips, "Trocar", "Abrir link" com contorno; "Ajustar" com área estendida).
-- **Sincronização:** Realtime Database via REST (Receita 1), nó **`planos/culinaria-dt2026`** — sem login, a Tati usa
-  pelo mesmo link. **Uma chave por restaurante e por visita**; editar uma visita grava só o que mudou com **PATCH
-  multi-caminho** (`notas/di` separado de `notas/tati`), então os dois podem dar nota na mesma visita ao mesmo tempo
-  sem um apagar o do outro. Toda edição passa por `mutate(ops)` → aplica local + **outbox** (`culinaria:outbox`, ordem
-  preservada) + `flush()`; `pull()` baixa o nó inteiro e reaplica o que ainda está na fila; carimbo `_at` (compara com
-  `!==`, não `>`, pra não depender do relógio dos celulares); polling a cada 8 s + ao voltar pro app + evento `online`.
-  `config` (pesos, nomes, recentes) é compartilhado. Desfazer (15 s) ao excluir visita/restaurante. Backup
-  exportar/importar `.json` em Ajustes.
-- **Edição:** direto nos arquivos da pasta. **Subir `CACHE` no `sw.js`** (`"culinaria-vN"`) ao mexer em qualquer arquivo —
-  é o sinal de versão nova pro app aberto no celular. **Atualização (dez/2026):** o SW busca tudo com `cache: "no-cache"`
-  (confere com o servidor, 304 se nada mudou) e o `install` com `cache: "reload"`; ao voltar pro app (`visibilitychange`)
-  o app chama `reg.update()` e, quando o SW novo assume (`controllerchange`), recarrega — na hora se nada estiver aberto,
-  senão quando o painel fechar e o "Desfazer" sumir (`versaoNova`/`recarregarSePuder`: não perde rascunho nem o desfazer).
-  A troca de SW que o navegador faz ao ABRIR o app não recarrega (`procurando`: a página já veio nova da rede).
-  Testar com servidor que manda `max-age=600` e **sem `route()` do Playwright** (o route desliga o cache HTTP e atrapalha
-  o SW — o Firebase falso fica na mesma origem, trocando o `SYNC_URL` só na cópia servida).
-  Ícones em `culinaria/icons/` (prato + garfo e faca em terracota), gerados via Chromium headless. Testar com o Firebase
-  **simulado em memória** (`route(/firebaseio/)` com GET/PUT/PATCH/DELETE) e dois contextos (Di e Tati) ao mesmo tempo.
+- **Pasta:** `culinaria/` — HTML/CSS/JS puro, PWA (manifest + `sw.js` rede-primeiro). `leitor.js` = leitor de prints
+  (OCR, sem interface) · `app.js` = telas + sincronização.
+- **v2 (dez/2026) — 2º conceito, respeitar:** o Diogo pediu *"refazer, mudar todo o conceito, deixar mais moderno e
+  organizado, pode copiar de algum que funcione muito bem"* e *"tirar foto ou enviar anexo com todas as informações do
+  restaurante, valor do prato, o prato, tempo aproximado — tudo mapeado"*. O app agora gira em torno do **PRINT**: manda o
+  print do iFood (ou de qualquer app, ou uma foto) e ele anota restaurante, prato, preço, porção, descrição, tempo de
+  entrega, taxa, nota do app e recorta a foto do prato. Padrões copiados: página do prato/loja do **iFood** (foto grande +
+  cartão por cima), ranking numerado do **Beli**, botão central **＋** (Instagram/Vivino), **Salvos** (Instagram/Google
+  Maps), painel de baixo para todo detalhe/edição. A v1 (só restaurantes, terracota, "Quero ir") está no histórico do git.
+- **Abas:** 🏆 **Ranking** (abas sublinhadas **Lugares · Pratos**, sem contagem, + segmentado **Casal · Di · Tati**,
+  lembrados no aparelho; com ≥ 4 itens aparecem busca e **Filtros** — dentro do painel ficam os atalhos **Delivery · No
+  local · Até 30 min** (`tempoMax` ≤ 30), cozinha, reserva e ordem; o contador do botão conta todos; empate = mesma
+  posição; "Sem nota" embaixo; cada linha = nome · cozinha/bairro · aviso curto ("só sabor"/"sem preço") · Di x · Tati y ·
+  "N vezes" só a partir de 2) · 🔖 **Salvos** (seção **Pratos** = grade com foto dos marcados "Quero provar"; seção
+  **Lugares** = lista dos lugares anotados sem nenhum registro, com etiqueta Reserva) · **＋** (Adicionar: 📷 **Ler print
+  ou foto** · Registrar à mão · Anotar um lugar) · 📖 **Diário** (pedidos e visitas por mês, gasto; a linha de total geral
+  só aparece com mais de um mês) · ⚙ **Ajustes**.
+- **Vocabulário na tela:** **pedido** (delivery) · **visita** (no local) · **registro** (sem tipo, v1) — títulos "Novo
+  pedido / Nova visita / Registrar", "Editar pedido…", "Excluir pedido", toast "Pedido excluído", seção **Histórico** na
+  página do lugar. "Experiência" ficou só no código e nos dados (`visitas`) — o crítico visual apontou a palavra como
+  jargão (dez/2026).
+- **Leitor (`leitor.js`, `window.Leitor`):** OCR **no celular** com Tesseract.js 5.1.1 (jsDelivr, modelo `por`; ~5 MB só na
+  1ª leitura, depois fica no cache; nada sai do aparelho — CSP libera `cdn.jsdelivr.net`, `wasm-unsafe-eval`,
+  `worker-src blob:`). Baixa só quando a pessoa toca em "Ler print" (não ao abrir o ＋). Preparo (`preparar`): reconhece
+  print × foto e fundo claro/escuro, acha a **faixa da foto** e as **"pílulas"** de texto sobre ela, **apaga a foto antes do
+  OCR** (senão vira lixo), inverte print escuro e recorta a foto 4:3 (560×420 JPEG ~40 KB). Interpretação (`interpretar`):
+  linha de info (★ nota (avaliações) · tempo · taxa/Grátis) → **restaurante = linha acima** (palavras de logo saem pela
+  saturação e altura); tipos **prato** (título = linhas maiores, preço, descrição, porção "aprox. 750 g", "serve N"),
+  **pedido** (itens "2x Nome R$", taxa, desconto, total, data; preço da linha ÷ qtd = unitário), **loja/lista** (pratos com
+  preço → marcar para Salvos) e **foto** (sem texto: fica a foto, o resto à mão). Corrige vícios do OCR (`2009g*`→`200g*`,
+  `aprox./50g`→`750g`). Testado no print real que ele mandou (Parmegiana e Trattoria Parmê: tudo certo) e em prints
+  sintéticos escuro/pedido. A tela **"Prato lido / Pedido lido"** sempre deixa conferir e corrigir e mostra o texto lido;
+  dali: **🔖 Quero provar** (vai pra Salvos e abre a página do prato) ou **Pedimos!** (abre o registro já preenchido).
+- **Formulário do pedido/visita:** tipo **Delivery · No local** em segmentado (escolhe, não desmarca); restaurante, data,
+  quem foi, pratos, taxa e gasto ficam num **bloco recolhível** (`details#vResumo`, resumo "restaurante · data · N pratos ·
+  R$ total" que acompanha o que é digitado) — **fechado** quando o print/prato já trouxe restaurante e pratos (e ao editar
+  registro com pratos), aberto no "Registrar à mão"; validação abre o bloco (`abrirResumo`); o estado fica em
+  `F.resumoAberto` (evento `toggle` escutado na captura). Depois vêm as notas, "Como foi" e, ao editar, **Excluir** no fim
+  (não é ícone no topo).
+- **Compartilhar (Android):** com o app instalado, "Compartilhar → Nossa Mesa" no iFood/galeria abre o app já lendo
+  (`share_target` no manifesto → POST `./compartilhar` → o SW guarda a imagem no cache `culinaria-share` e abre
+  `./?compartilhado=1` → `lerCompartilhado()`). Só Chrome/Android com o app instalado; no iPhone é o botão "Ler print".
+- **Régua (pedido dele, dez/2026):** cada pessoa dá **0 a 5** em **Sabor — por prato**, **Preço** (custo-benefício: 5 = vale
+  cada real) e **Serviço** (no delivery o rótulo vira **"Entrega"**) da experiência; pesos padrão **5 · 3 · 2** (50 · 30 ·
+  20%: *"o sabor vale mais, preço, serviço"*), ajustáveis em Ajustes (− / +, a tela mostra só o %). Sabor da experiência =
+  média dos pratos dela; nota do **lugar** = média ponderada (`notaPonderada`) juntando as experiências (`resumoPessoa`:
+  média simples ou **"Recentes pesam mais"** = cada experiência mais antiga vale 70%, `DECAIMENTO`); nota do **prato** = o
+  sabor dele (`saborPrato`). **Casal = média dos dois** (só um deu nota → vale a dele/dela, com aviso). Critério sem nota fica
+  fora e os pesos se renormalizam; o card avisa "sem serviço"/"sem preço". Calibrar: ao escolher uma nota aparece
+  *"Também 4: X, Y"* (lugares — ou pratos, no sabor — em que a mesma pessoa deu a mesma nota) e *"Última vez aqui: …"*.
+  "Este celular é de" (Ajustes, `culinaria:eu` = `di` | `tati` | `ambos`): o bloco de notas de quem usa o celular vem
+  aberto e o do outro fechado; **"Os dois"** (`ambos`) abre os dois. A pergunta "Quem está dando nota neste celular?" no
+  formulário (Di · Tati · Os dois) só aparece enquanto ninguém escolheu (`euSalvo() === null`).
+- **Dados** (nó `planos/culinaria-dt2026`, **compatível com a v1** — nada foi migrado na nuvem):
+  `restaurantes/<id>` (nome, cozinha, bairro, `reserva` + `comoReservar`, `link` só http/https, obs,
+  **`delivery{tempoMin, tempoMax, taxa (0 = grátis), notaApp, avaliacoes, em}`**, `fotoId`) · **`pratos/<id>`** (rid, nome,
+  preco, desc, porcao, serve, fotoId, `quero`; mesmo nome no mesmo lugar = mesmo prato) · `visitas/<id>` = **experiência**
+  (rid, data, **`tipo` delivery|local** (ausente = v1), `quem{di,tati}`, **`itens/<pid>{nome, preco, qtd}`**, taxa, tempo, gasto
+  (sem gasto digitado = Σ pratos + taxa, a conta aparece no formulário), obs, `notas/<pessoa>{preco, servico,
+  pratos{<pid>: 0–5}}`) · `config` (pesos, nomes, recentes). **`notas/<p>.sabor` = sabor único da v1** (experiência sem
+  prato): continua valendo; ao pôr o 1º prato nessa experiência o sabor passa para o prato (`migrarSaborUnico`). Prato
+  pedido sai do "quero".
+- **Fotos:** nó **irmão `planos/culinaria-dt2026-fotos/<id>` = `{d: dataURL, em}`** — fora do nó principal de propósito: o
+  sync baixa o nó inteiro a cada mudança e as fotos pesariam. Baixadas só quando aparecem (`<img data-foto>` sobre o emoji
+  da cozinha, `hidratarFotos`), guardadas no Cache API **`culinaria-fotos`** (abre offline) com fila de envio
+  `culinaria:fotosOut`. Foto trocada vira id novo (a velha fica órfã na nuvem — inofensivo). Exportar não leva fotos.
+- **Sincronização:** Realtime Database via REST (Receita 1) — sem login, a Tati usa pelo mesmo link. **Uma chave por
+  restaurante, prato e experiência**; editar grava só o que mudou com **PATCH multi-caminho** (`notas/di` separado de
+  `notas/tati`), então os dois dão nota na mesma experiência ao mesmo tempo sem um apagar o do outro (testado). Toda edição
+  passa por `mutate(ops)` → aplica local + **outbox** (`culinaria:outbox`, ordem preservada) + `flush()`; `pull()` baixa o
+  nó e reaplica o que ainda está na fila; carimbo `_at` (compara com `!==`, não `>`); polling a cada 8 s + ao voltar pro app
+  + evento `online`. Desfazer (15 s) ao excluir pedido/visita, prato ou restaurante. Backup exportar/importar `.json` em Ajustes.
+- **Visual (v2):** fundo branco/pedra neutra, **foto do prato em destaque**, preto = ação principal, **tomate `#D9431E` só no
+  botão ＋** (e `--brand-text` em links), notas coloridas por faixa como única informação em cor (`t1` sólido ≥ 4,5).
+  Cards: claro = sombra, escuro = borda. **Preto só no Salvar e nas notas escolhidas** ("quem foi" marcado = contorno +
+  ✓). Cantos só **12 e 16px** (painel 24). Avisos/Desfazer 28px acima da barra (o ＋ sobe 16px sobre ela). Textos de
+  leitura em 16px. Tema Automático · Claro · Escuro (Ajustes + botão no topo, `culinaria:tema`,
+  resolvido no `<head>` antes de pintar). **Contraste medido**: todo texto ≥ 4,5:1 nos dois temas, alvos ≥ 44px, sem rolagem
+  lateral em 390/360px (o teste audita os elementos renderizados — manter ao mexer em cor). Ícones em `culinaria/icons/`
+  (prato + garfo e faca brancos no tomate), gerados via Chromium headless.
+- **Edição:** direto nos arquivos da pasta. **Subir `CACHE` no `sw.js`** (`"culinaria-vN"`; v4 = v2 do app) ao mexer em
+  qualquer arquivo — é o sinal de versão nova pro app aberto no celular. O `activate` apaga caches velhos **menos**
+  `culinaria-fotos` e `culinaria-share` (lista `FICAM`). O SW não intercepta `.json` (dados nunca vêm do cache).
+  **Atualização:** o SW busca tudo com `cache: "no-cache"` (o Pages manda `max-age=600`) e o `install` com `cache:
+  "reload"`; ao voltar pro app (`visibilitychange`) o app chama `reg.update()` e, quando o SW novo assume
+  (`controllerchange`), recarrega — na hora se nada estiver aberto, senão quando o painel fechar e o "Desfazer" sumir
+  (`versaoNova`/`recarregarSePuder`). A troca de SW que o navegador faz ao ABRIR o app não recarrega (`procurando`).
+- **Testes (dez/2026):** Firebase **simulado em memória** (`route(/firebaseio/)` com GET/PUT/PATCH/DELETE, inclusive o nó de
+  fotos), dois contextos (Di e Tati) ao mesmo tempo, os dados reais do casal como legado, OCR com o print real (o Chromium
+  precisa do proxy do ambiente para baixar o Tesseract: `proxy:{server, bypass:'localhost,127.0.0.1'}`), auditoria de
+  contraste/alvos/rolagem em todas as telas nos dois temas. SW/compartilhar/offline/versão nova: servidor com `max-age=600`
+  e **sem `route()`** (o route desliga o cache HTTP e atrapalha o SW) — o Firebase falso fica na mesma origem, trocando
+  `SYNC_URL` **e `FOTOS_URL`** só na cópia servida. ⚠️ `page.waitForFunction(async () => …)` **não espera a promessa**
+  (a promessa já conta como "verdadeira") — para esperar o SW/caches, repetir `page.evaluate(async …)` num laço.
 - **Agentes de design:** `.claude/agents/design-mobile.md` (desenha e implementa: layout e experiência no celular,
   claro/escuro legíveis, checklist com screenshots) e `.claude/agents/critico-visual.md` (só critica, não edita:
   cores e layout pelas lentes bonito · eficiente · intuitivo · moderno, com o porquê e a correção exata de cada
