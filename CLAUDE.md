@@ -688,6 +688,15 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   no quadro (o nome tem de caber em 360px); nome em peso normal e **o valor é o número dominante**. Sem selo "este mês"
   (o título já diz o mês). `cardsDoMes(ym)` monta `{por: {di, li, hen}, total}`; cada cartão tem chave própria de check
   (`c-hosp`, `c-hosp:li`…).
+- **Contas divididas AGRUPADAS (dez/2026, pedido do Diogo):** *"o Hospital 5.000 não coloque, eu pago o mesmo que meus
+  irmãos; como eu pago, pode deixar tudo agregado para mim"* e *"luz, alimentação, internet deveriam ser total e dividir
+  por 3"*. Luz 140, Internet 100, Alimentação 967 e Hospital 5.000,07 são **o total** e têm `div: true` (migração única
+  `migrarDiv3`, marcador `config/migDiv3`). No quadro, quem paga os boletos vê **um cartão "Contas ÷ 3"** com a parte dele
+  (soma das partes, ex.: 2.069,02 em jan/27) e cada um dos outros vê **"Para Diogo"** com o mesmo valor a transferir —
+  **ninguém vê 5.000** no quadro. Chaves: `g:<quem paga>` e `g:<quem paga>:<p>`; o check marca/desmarca todas as contas do
+  grupo (`pago` ou `rep/<p>` de cada uma). Painel do grupo (`sheetGrupo`): cada conta com "total ÷ 3 = parte" (toque abre a
+  conta para "Ajustar só este mês", ex.: luz que veio diferente) e quem já transferiu. Os cartões por conta (boleto/repasse)
+  ficam em `soltos` (só para o painel de cada conta). O total do mês continua sendo o gasto da mãe (7.947,55).
 - **Painel do cartão (`sheetCard`, painel de baixo; o voltar do celular fecha):** mês (+ "parcela n de N"), nome, valor
   grande, quem paga ("É a vez de X" / "X paga o boleto" / "X transfere para Y" / "X paga todo mês"), **"Vez de pagar"**
   (rodízio: mês anterior + 4 próximos, com "✓ pago"), a conta do boleto em uma linha ("R$ 1.666,69 para cada um ·
@@ -715,7 +724,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Sincronização:** RTDB REST, nó **`planos/contas-mae-k7q2x9`**; uma chave por conta e por conta-mês, toda edição
   por `mutate(ops)` → local + outbox (`contasmae:outbox`) + `flush()`; `_at` + polling 10s + ao voltar. Nuvem vazia →
   semeia `SEED` + `config` (`semearNuvem`).
-- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v4 = tela única com o quadro kanban) ao mexer em qualquer arquivo.
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v5 = contas ÷ 3 agrupadas) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887

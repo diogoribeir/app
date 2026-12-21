@@ -19,15 +19,15 @@ const MES3 = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "ou
 /* Contas iniciais (dez/2026, passadas pelo Diogo). Ids fixos: semear duas vezes não duplica.
    Hospital: o boleto é 3 × 1.666,69 — o Diogo paga o boleto e a Aline e o Henrique transferem a parte deles. */
 const SEED = {
-  "c-luz":      { nome: "Luz", emoji: "💡", valor: 140, freq: "mensal", resp: "di", ini: "2027-01", ordem: 1 },
-  "c-internet": { nome: "Internet", emoji: "📶", valor: 100, freq: "mensal", resp: "di", ini: "2027-01", ordem: 2 },
-  "c-alim":     { nome: "Alimentação", emoji: "🛒", valor: 967, freq: "mensal", resp: "di", ini: "2027-01", ordem: 3 },
+  "c-luz":      { nome: "Luz", emoji: "💡", valor: 140, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 1 },
+  "c-internet": { nome: "Internet", emoji: "📶", valor: 100, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 2 },
+  "c-alim":     { nome: "Alimentação", emoji: "🛒", valor: 967, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 3 },
   "c-hosp":     { nome: "Hospital", emoji: "🏥", valor: 5000.07, freq: "mensal", resp: "di", div: true, ini: "2027-01", fim: "2027-09", ordem: 4 },
   "c-prevent":  { nome: "Prevent Senior", emoji: "🩺", valor: 1666.48, freq: "mensal", resp: "rodizio", ciclo: ["di", "li", "hen"], ini: "2027-01", ordem: 5 },
   "c-pilates":  { nome: "Pilates", emoji: "🧘", valor: 74, freq: "mensal", resp: "li", ini: "2027-01", ordem: 6 },
   "c-cemit":    { nome: "Cemitério", emoji: "🕊️", valor: null, freq: "anual", mes: 1, resp: "li", ini: "2027-01", ordem: 7 }
 };
-const CONFIG_PADRAO = { nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
+const CONFIG_PADRAO = { migDiv3: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
 
 let S = { contas: {}, meses: {}, config: null };
 let lastAt = null, cloudOk = null, localRev = 0;
@@ -97,11 +97,12 @@ function noMes(c, ym) {
   const parcela = c.fim && c.freq !== "anual" ? { n: ymDiff(c.ini, ym) + 1, de: ymDiff(c.ini, c.fim) + 1 } : null;
   return { c, e, resp, valor, div: !!c.div, parcela };
 }
-/* O que cada pessoa paga no mês. Conta dividida: quem paga o boleto vê o boleto inteiro; os outros dois veem a
-   transferência da parte deles (boleto ÷ 3) para quem pagou. O total é o gasto da mãe (as transferências entre
-   irmãos não entram). */
+/* O que cada pessoa paga no mês. Contas divididas (÷ 3) ficam AGRUPADAS por quem paga os boletos: quem paga vê um
+   cartão "Contas ÷ 3" com a parte dele (todos pagam o mesmo); cada um dos outros vê "Para <quem paga>" com a soma das
+   partes a transferir. Os cartões de cada conta dividida (boleto/repasse) ficam em `soltos`, para o painel de cada
+   uma. O total é o gasto da mãe (as transferências entre irmãos não entram). */
 function cardsDoMes(ym) {
-  const por = { di: [], li: [], hen: [] };
+  const por = { di: [], li: [], hen: [] }, soltos = [], grupos = {};
   let total = 0;
   for (const c of contasOrdenadas()) {
     if (!ativaEm(c, ym)) continue;
@@ -112,18 +113,27 @@ function cardsDoMes(ym) {
       por[x.resp].push({ k: c.id, x, p: x.resp, tipo: "conta", valor: x.valor, pago: !!x.e.pago, vez });
     } else {
       const parte = x.valor == null ? null : cent(x.valor / 3);
-      por[x.resp].push({ k: c.id, x, p: x.resp, tipo: "boleto", valor: x.valor, parte, pago: !!x.e.pago, vez });
+      soltos.push({ k: c.id, x, p: x.resp, tipo: "boleto", valor: x.valor, parte, pago: !!x.e.pago, vez });
       for (const p of P) if (p !== x.resp) {
-        por[p].push({ k: c.id + ":" + p, x, p, tipo: "repasse", valor: parte, para: x.resp, pago: !!(x.e.rep && x.e.rep[p]) });
+        soltos.push({ k: c.id + ":" + p, x, p, tipo: "repasse", valor: parte, para: x.resp, pago: !!(x.e.rep && x.e.rep[p]) });
       }
+      (grupos[x.resp] = grupos[x.resp] || []).push({ x, parte });
+    }
+  }
+  for (const r of Object.keys(grupos)) {
+    const its = grupos[r], soma = (l) => l.some((i) => i.parte != null) ? cent(l.reduce((t, i) => t + (i.parte || 0), 0)) : null;
+    por[r].unshift({ k: "g:" + r, tipo: "grupo", p: r, its, valor: soma(its), pago: its.every((i) => i.x.e.pago) });
+    for (const p of P) if (p !== r) {
+      por[p].unshift({ k: "g:" + r + ":" + p, tipo: "grupoRep", p, para: r, its, valor: soma(its), pago: its.every((i) => i.x.e.rep && i.x.e.rep[p]) });
     }
   }
   for (const p of P) por[p].sort((a, b) => (b.vez ? 1 : 0) - (a.vez ? 1 : 0)); // a conta da vez no topo da coluna
-  return { por, total: cent(total) };
+  return { por, soltos, total: cent(total) };
 }
 function acharCard(ym, k) {
-  const { por } = cardsDoMes(ym);
+  const { por, soltos } = cardsDoMes(ym);
   for (const p of P) for (const cd of por[p]) if (cd.k === k) return cd;
+  for (const cd of soltos) if (cd.k === k) return cd;
   return null;
 }
 function temContas(ym) { return contasOrdenadas().some((c) => ativaEm(c, ym)); }
@@ -244,12 +254,20 @@ function pull() {
       lastAt = data._at ?? null;
       cloudOk = true;
       saveLocal();
-      if (semear) semearNuvem(); else render();
+      if (semear) semearNuvem(); else { migrarDiv3(); render(); }
       return true;
     }
     return false;
   })();
   return pulling.finally(() => { pulling = null; syncTag(); });
+}
+/* migração única (dez/2026): Luz, Internet e Alimentação são o total e se dividem por 3 (pedido do Diogo) */
+function migrarDiv3() {
+  if (S.config && S.config.migDiv3) return;
+  const ops = [];
+  for (const id of ["c-luz", "c-internet", "c-alim"]) if (S.contas[id] && !S.contas[id].div) ops.push({ m: "PUT", p: `contas/${id}/div`, b: true });
+  ops.push({ m: "PUT", p: "config/migDiv3", b: true });
+  mutate(ops);
 }
 /* 1ª vez (nuvem vazia): grava as contas iniciais e os nomes */
 function semearNuvem() {
@@ -324,6 +342,7 @@ function lane(p, cards) {
   </div>`;
 }
 function card(cd) {
+  if (cd.its) return cardGrupo(cd);
   const c = cd.x.c;
   let meta = "", cls = "";
   if (cd.tipo === "repasse") meta = "→ " + nome(cd.para);
@@ -335,6 +354,17 @@ function card(cd) {
   return `<article class="cd${cd.pago ? " ok" : ""}${cls}">
     <button type="button" class="cd-b" data-abrir="${esc(cd.k)}"><span class="cd-nm">${esc(c.nome)}</span><span class="cd-v num">${num(cd.valor)}</span><span class="cd-meta">${esc(meta)}</span></button>
     <button type="button" class="cd-chk" data-chk="${esc(cd.k)}" aria-pressed="${cd.pago}" aria-label="${esc(c.nome + ", " + nome(cd.p) + ": " + (cd.pago ? "desmarcar " : "marcar como ") + feito)}"><i></i></button>
+  </article>`;
+}
+
+/* cartão das contas divididas, agrupadas: a parte de quem paga, ou o quanto cada um transfere pra ele */
+function cardGrupo(cd) {
+  const um = cd.its.length === 1, nm = cd.tipo === "grupoRep" ? "Para " + nome(cd.para) : (um ? cd.its[0].x.c.nome : "Contas ÷ 3");
+  const meta = (cd.tipo === "grupoRep" && um ? cd.its[0].x.c.nome + " · " : "") + (um ? "÷ 3" : cd.its.length + " contas");
+  const feito = cd.tipo === "grupoRep" ? "transferido" : "pago";
+  return `<article class="cd${cd.pago ? " ok" : ""}">
+    <button type="button" class="cd-b" data-abrir="${esc(cd.k)}"><span class="cd-nm">${esc(nm)}</span><span class="cd-v num">${num(cd.valor)}</span><span class="cd-meta">${esc(meta)}</span></button>
+    <button type="button" class="cd-chk" data-chk="${esc(cd.k)}" aria-pressed="${cd.pago}" aria-label="${esc(nm + ", " + nome(cd.p) + ": " + (cd.pago ? "desmarcar " : "marcar como ") + feito)}"><i></i></button>
   </article>`;
 }
 
@@ -430,23 +460,24 @@ function segP(attr, atual, extra) {
 function sheetCard() {
   const cd = acharCard(sheet.ym, sheet.k);
   if (!cd) { sheet = null; return ""; }
+  if (cd.its) return sheetGrupo(cd);
   const x = cd.x, c = x.c, ym = sheet.ym;
   const d = sheet.d || (sheet.d = { valor: typeof x.e.valor === "number" ? x.e.valor : null, resp: P.includes(x.e.resp) ? x.e.resp : null, obs: x.e.obs || "" });
   let quem;
   if (cd.tipo === "repasse") quem = `${esc(nome(cd.p))} transfere para ${esc(nome(cd.para))}`;
-  else if (cd.tipo === "boleto") quem = `${esc(nome(cd.p))} paga o boleto`;
+  else if (cd.tipo === "boleto") quem = `${esc(nome(cd.p))} paga o boleto · cada um ${esc(brl(cd.parte))}`;
   else if (cd.vez) quem = `É a vez de ${esc(nome(cd.p))}`;
   else quem = `${esc(nome(cd.p))} paga ${c.freq === "anual" ? "todo " + MESES[(c.mes || 1) - 1] : "todo mês"}`;
   let h = `<div class="grab"></div>
     <p class="sh-k">${esc(ymNome(ym))}${x.parcela ? " · parcela " + x.parcela.n + " de " + x.parcela.de : ""}</p>
     <h2 id="shT">${esc(c.nome)}</h2>
-    <p class="sh-v num">${cd.valor == null ? "Sem valor ainda" : brl(cd.valor)}</p>
+    <p class="sh-v num">${cd.valor == null ? "Sem valor ainda" : brl(cd.tipo === "boleto" ? cd.parte : cd.valor)}</p>
     <p class="sh-who">${av(cd.p, true)}<span>${quem}</span></p>
     ${x.e.obs ? `<p class="sh-obs">${esc(x.e.obs)}</p>` : ""}`;
   if (cd.vez) h += blocoRodizio(c, ym);
   if (cd.tipo === "boleto") {
     const outros = P.filter((p) => p !== cd.p);
-    h += `<div class="blk"><p><b class="num">${brl(cd.parte)}</b> para cada um · ${num(cd.valor)} ÷ 3</p>
+    h += `<div class="blk"><p>Boleto de <b class="num">${brl(cd.valor)}</b> ÷ 3</p>
       <ul class="lin">${outros.map((p) => { const ok = !!(x.e.rep && x.e.rep[p]); return `<li>${av(p, true)}<span>${esc(nome(p))}</span><span class="st${ok ? " ok" : ""}">${ok ? "✓ transferiu" : "ainda não transferiu"}</span></li>`; }).join("")}</ul></div>`;
   }
   if (cd.tipo === "repasse") {
@@ -469,6 +500,31 @@ function sheetCard() {
     </details>`;
   }
   h += `<div class="acoes-2"><button type="button" class="link" data-conta="${esc(c.id)}">Editar a conta</button><button type="button" class="link" data-fechar>Fechar</button></div>`;
+  return h;
+}
+/* painel do grupo: cada conta dividida com total ÷ 3; toque numa conta = painel dela (ajustar o valor do mês) */
+function sheetGrupo(cd) {
+  const ym = sheet.ym, rep = cd.tipo === "grupoRep", r = rep ? cd.para : cd.p;
+  const outros = P.filter((p) => p !== r);
+  const tit = rep ? "Para " + nome(r) : (cd.its.length === 1 ? cd.its[0].x.c.nome : "Contas ÷ 3");
+  const quem = rep ? `${esc(nome(cd.p))} transfere para ${esc(nome(r))}` : `${esc(nome(r))} paga os boletos`;
+  let h = `<div class="grab"></div><p class="sh-k">${esc(ymNome(ym))}</p><h2 id="shT">${esc(tit)}</h2>
+    <p class="sh-v num">${cd.valor == null ? "Sem valor ainda" : brl(cd.valor)}</p>
+    <p class="sh-who">${av(cd.p, true)}<span>${quem}</span></p>
+    <div class="blk"><p class="blk-t">Total ÷ 3</p><ul class="lin lg">${cd.its.map((i) => {
+      const c = i.x.c, par = i.x.parcela ? ` · ${i.x.parcela.n}/${i.x.parcela.de}` : "";
+      return `<li><button type="button" class="lin-b" data-abrir="${esc(c.id)}"><span class="lin-nm">${esc(c.nome)}<small>${i.x.valor == null ? "sem valor" : esc(num(i.x.valor)) + " ÷ 3"}${esc(par)}</small></span><b class="num">${esc(num(i.parte))}</b>${icon("i-next")}</button></li>`;
+    }).join("")}</ul></div>`;
+  if (!rep) {
+    h += `<div class="blk"><p class="blk-t">Transferências para ${esc(nome(r))}</p><ul class="lin">${outros.map((p) => {
+      const ok = cd.its.every((i) => i.x.e.rep && i.x.e.rep[p]);
+      return `<li>${av(p, true)}<span>${esc(nome(p))}</span><span class="st${ok ? " ok" : ""}">${ok ? "✓ transferiu" : "ainda não transferiu"}</span></li>`;
+    }).join("")}</ul></div>`;
+  }
+  const rot = rep ? ["Marcar como transferido", "✓ Transferido · desmarcar"] : ["Marcar boletos como pagos", "✓ Boletos pagos · desmarcar"];
+  h += `<div class="acoes"><button type="button" class="btn full${cd.pago ? " feito" : ""}" data-chk="${esc(cd.k)}">${rot[cd.pago ? 1 : 0]}</button></div>
+    ${rep ? "" : `<p class="help" style="margin:10px 0 0">Uma conta veio com outro valor? Toque nela e use “Ajustar só este mês”.</p>`}
+    <div class="acoes-2"><span></span><button type="button" class="link" data-fechar>Fechar</button></div>`;
   return h;
 }
 function blocoRodizio(c, ym) {
@@ -554,6 +610,14 @@ function pushUndo(label, fn) {
 function hideUndo() { $("#undo").hidden = true; undoFn = null; recarregarSePuder(); }
 
 function marcar(chave, ym) {
+  if (chave.startsWith("g:")) { // grupo: marca/desmarca todas as contas divididas de uma vez
+    const cd = acharCard(ym, chave); if (!cd) return;
+    const novo = cd.pago ? null : true, ops = [];
+    for (const i of cd.its) ops.push({ m: "PUT", p: `meses/${ym}/${i.x.c.id}/` + (cd.tipo === "grupoRep" ? "rep/" + cd.p : "pago"), b: novo });
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
+    mutate(ops);
+    return;
+  }
   const [cid, p] = chave.split(":");
   const e = entrada(ym, cid);
   try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}

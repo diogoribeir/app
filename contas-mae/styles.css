@@ -149,6 +149,11 @@ html.com-painel, html.com-painel body { overscroll-behavior: none; }
 .lin li.cur .m { color: var(--ink); }
 .lin .st { margin-left: auto; font-size: .875rem; font-weight: 650; color: var(--muted); white-space: nowrap; }
 .lin .st.ok { color: var(--ok); }
+.lin-b { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; background: none; border: 0; padding: 4px 0; text-align: left; }
+.lin-nm { flex: 1; min-width: 0; }
+.lin-nm small { display: block; font-size: .8125rem; color: var(--muted); }
+.lin-b .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.lin.lg li + li { border-top: 1px solid var(--line); }
 .acoes { display: flex; flex-direction: column; gap: 8px; }
 .acoes-2 { display: flex; justify-content: space-between; margin-top: 4px; }
 details.aj { border-top: 1px solid var(--line); margin-top: 10px; }
