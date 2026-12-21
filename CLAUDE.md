@@ -666,14 +666,32 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Pasta:** `contas-mae/` — HTML/CSS/JS puro, PWA (manifest + `sw.js` rede-primeiro com `cache: "no-cache"`).
   **App independente** (não tem nada a ver com o Nossa Mesa — só reaproveita o padrão de sync/outbox). Usado pelos
   três irmãos (Diogo = `di`, Aline = `li`, Henrique = `hen`) pelo mesmo link, sem login.
-- **Abas:** **Mês** (‹ mês › · total do mês, pago, "cada um ÷3" · um card por pessoa com as contas dela e o **check**
-  de pago/transferido; "Este celular é de" põe as contas da pessoa primeiro com o selo "você") · **Divisão** (ano:
-  total, cota ÷3, quanto cada um arca e a diferença, **"Para ficar igual"** = acerto mínimo estilo Splitwise, mês a mês
-  em barras por pessoa) · **Contas** (contas fixas + ajustes: nomes, este celular, tema, backup).
+- **Abas:** **Mês** (‹ mês › · cartão enxuto: total do mês, "cada um ÷ 3", barra e "R$ X pago · N a pagar" · **grade com
+  os irmãos em COLUNAS** e as contas nas linhas) · **Divisão** (ano: total, cota ÷3, **"Quanto cada um arca" em 3 colunas**
+  com "recebe R$ X"/"passa R$ X" estilo Splitwise, **"Para ficar igual"** = acerto mínimo "Henrique → Diogo R$ X · ≈ R$ Y por
+  mês", mês a mês em barras por pessoa) · **Contas** (contas fixas + ajustes: nomes, este celular, tema, backup).
+- **Grade do Mês (v2, dez/2026 — respeitar):** a v1 (um card por irmão empilhado, com total no cabeçalho) o Diogo chamou de
+  *"terrível"*: *"os irmãos podiam ser colunas!!"*, *"o total mês por irmão não faz sentido a conta, tire o total"*, *"tem que
+  ser clean, moderno, intuitivo"*, *"tudo visão de celular"*, *"check que a pessoa pode concluir para o item dela, que ela já
+  fez a transferência"*. Agora: colunas fixas **Diogo · Aline · Henrique** (mesma ordem em todo celular; cabeçalho com
+  avatar + nome, **fixo ao rolar** — `.gh` sticky dentro de `.grade` com `overflow: clip`, que não quebra o sticky); a
+  coluna de quem usa o celular (`eu`) vem com fundo levemente destacado e o nome vira **"Você"** (estilo Splitwise). Cada
+  linha = nome da conta + detalhe curto ("÷ 3 · parcela 1/9", "rodízio", "anual", "ajustado", obs) — toque abre o painel
+  (`data-linha`); na célula do responsável vai o **valor sem "R$"** e o **check**: a célula INTEIRA é o botão (`.cel`,
+  `data-chk`, ≥ 56px de altura; pago = fundo verde + ✓). Célula vazia = a pessoa não tem nada naquela conta. Conta
+  dividida (Hospital) = as 3 células com valor e check (parte de quem paga o boleto + os 2 repasses). Conta sem valor
+  (Cemitério) = célula tracejada "definir valor" que abre o painel. **Não existe total do mês por irmão** (com o rodízio
+  muda todo mês e não diz nada; a divisão justa é a do ano, na aba Divisão) — não voltar com ele. Sem emoji na grade (o
+  nome tem de caber em 360px); o emoji aparece no painel e na aba Contas. Larguras: `--cw: clamp(72px, 19.5vw, 84px)` por
+  coluna de irmão, o nome fica com o resto (quebra com hífen se precisar).
+- **Cores (v2):** neutros + preto como ação principal (botão Salvar, aba ativa), verde só para "pago", **Diogo azul ·
+  Aline magenta · Henrique laranja** (o verde do Henrique da v1 se confundia com o "pago"). ⚠️ O seletor do tema escuro é
+  **`html[data-tema="escuro"]`** — com `[data-tema="escuro"]` solto, o botão "Escuro" dos Ajustes (que tem
+  `data-tema="escuro"`) pegava as cores do tema escuro e ficava ilegível (2,1:1).
 - **Modelo:** conta = `{nome, emoji, valor (null = "definir valor", fica fora das contas), freq mensal|anual, mes
   (anual), resp di|li|hen|rodizio, ciclo (rodízio, a partir de ini, 1 mês ou 1 ano cada), div (÷3), ini, fim}`.
-  **Conta dividida (`div`)**: `resp` paga o boleto inteiro e os outros dois repassam 1/3 — aparece como parte de
-  quem paga + uma linha "Hospital · repasse p/ Diogo" pra cada um, cada uma com check (`meses/<ym>/<id>/pago` e
+  **Conta dividida (`div`)**: `resp` paga o boleto inteiro e os outros dois repassam 1/3 — aparece na grade como
+  parte de quem paga + o repasse de cada um dos outros (as 3 células da linha), cada uma com check (`meses/<ym>/<id>/pago` e
   `.../rep/<p>`). Na divisão cada um arca 1/3. Ajuste de um mês só (painel da linha): `valor`, `resp`, `obs`.
 - **Dados iniciais (dez/2026, do Diogo):** Diogo: Luz 140, Internet 100, Alimentação 967; **Hospital** = boleto
   5.000,07 (3 × 1.666,69 — "o valor já é a parcela que cada um paga; eles transferem pra mim que pago o total"),
@@ -682,7 +700,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Sincronização:** RTDB REST, nó **`planos/contas-mae-k7q2x9`**; uma chave por conta e por conta-mês, toda edição
   por `mutate(ops)` → local + outbox (`contasmae:outbox`) + `flush()`; `_at` + polling 10s + ao voltar. Nuvem vazia →
   semeia `SEED` + `config` (`semearNuvem`).
-- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`) ao mexer em qualquer arquivo.
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v2 = grade com os irmãos em colunas) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887
