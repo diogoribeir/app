@@ -3,7 +3,7 @@
    O Firebase (outra origem) NUNCA passa pelo cache.
    Ao mudar qualquer arquivo do app, subir a versão do CACHE: é o que avisa o app
    (que está aberto no celular) de que há versão nova — ele recarrega sozinho. */
-var CACHE = "contas-mae-v5";
+var CACHE = "contas-mae-v6";
 var FICAM = [CACHE];
 var ASSETS = [
   "./",
