@@ -24,10 +24,10 @@ const SEED = {
   "c-alim":     { nome: "Alimentação", emoji: "🛒", valor: 967, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 3 },
   "c-hosp":     { nome: "Hospital", emoji: "🏥", valor: 5000.07, freq: "mensal", resp: "di", div: true, ini: "2027-01", fim: "2027-09", ordem: 4 },
   "c-prevent":  { nome: "Prevent Senior", emoji: "🩺", valor: 1666.48, freq: "mensal", resp: "rodizio", ciclo: ["di", "li", "hen"], ini: "2027-01", ordem: 5 },
-  "c-pilates":  { nome: "Pilates", emoji: "🧘", valor: 74, freq: "mensal", resp: "li", div: true, ini: "2027-01", ordem: 6 },
+  "c-pilates":  { nome: "Pilates", emoji: "🧘", valor: 74, freq: "mensal", resp: "li", cada: true, ini: "2027-01", ordem: 6 },
   "c-cemit":    { nome: "Cemitério", emoji: "🕊️", valor: null, freq: "anual", mes: 1, resp: "li", ini: "2027-01", ordem: 7 }
 };
-const CONFIG_PADRAO = { migDiv3: true, migPilates: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
+const CONFIG_PADRAO = { migDiv3: true, migPilates: true, migPilatesCada: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
 
 let S = { contas: {}, meses: {}, config: null };
 let lastAt = null, cloudOk = null, localRev = 0;
@@ -95,7 +95,8 @@ function noMes(c, ym) {
   const resp = P.includes(e.resp) ? e.resp : respPadrao(c, ym);
   const valor = typeof e.valor === "number" ? e.valor : (typeof c.valor === "number" ? c.valor : null);
   const parcela = c.fim && c.freq !== "anual" ? { n: ymDiff(c.ini, ym) + 1, de: ymDiff(c.ini, c.fim) + 1 } : null;
-  return { c, e, resp, valor, div: !!c.div, parcela };
+  const div = !!c.div && c.resp !== "rodizio", cada = !div && !!c.cada && c.resp !== "rodizio";
+  return { c, e, resp, valor, div, cada, parcela };
 }
 /* O que cada pessoa paga no mês. Contas divididas (÷ 3) ficam AGRUPADAS por quem paga os boletos: quem paga vê um
    cartão "Contas ÷ 3" com a parte dele (todos pagam o mesmo); cada um dos outros vê "Para <quem paga>" com a soma das
@@ -107,8 +108,17 @@ function cardsDoMes(ym) {
   for (const c of contasOrdenadas()) {
     if (!ativaEm(c, ym)) continue;
     const x = noMes(c, ym);
-    if (x.valor != null) total += x.valor;
     const vez = c.resp === "rodizio";
+    if (x.cada) {
+      /* "os outros pagam o valor" (Pilates): os outros dois transferem o valor INTEIRO, cada um, para quem recebe — sem ÷ 3 */
+      if (x.valor != null) total += x.valor * 2;
+      for (const p of P) if (p !== x.resp) {
+        soltos.push({ k: c.id + ":" + p, x, p, tipo: "repasse", valor: x.valor, para: x.resp, pago: !!(x.e.rep && x.e.rep[p]) });
+      }
+      (grupos[x.resp] = grupos[x.resp] || []).push({ x, parte: x.valor, cada: true });
+      continue;
+    }
+    if (x.valor != null) total += x.valor;
     if (!x.div) {
       por[x.resp].push({ k: c.id, x, p: x.resp, tipo: "conta", valor: x.valor, pago: !!x.e.pago, vez });
     } else {
@@ -122,7 +132,8 @@ function cardsDoMes(ym) {
   }
   for (const r of Object.keys(grupos).reverse()) {
     const its = grupos[r], soma = (l) => l.some((i) => i.parte != null) ? cent(l.reduce((t, i) => t + (i.parte || 0), 0)) : null;
-    por[r].unshift({ k: "g:" + r, tipo: "grupo", p: r, its, valor: soma(its), pago: its.every((i) => i.x.e.pago) });
+    const dele = its.filter((i) => !i.cada); // quem recebe o valor cheio não paga nada por essa conta
+    if (dele.length) por[r].unshift({ k: "g:" + r, tipo: "grupo", p: r, its: dele, valor: soma(dele), pago: dele.every((i) => i.x.e.pago) });
     for (const p of P) if (p !== r) {
       por[p].unshift({ k: "g:" + r + ":" + p, tipo: "grupoRep", p, para: r, its, valor: soma(its), pago: its.every((i) => i.x.e.rep && i.x.e.rep[p]) });
     }
@@ -254,7 +265,7 @@ function pull() {
       lastAt = data._at ?? null;
       cloudOk = true;
       saveLocal();
-      if (semear) semearNuvem(); else { migrarDiv3(); migrarPilates(); render(); }
+      if (semear) semearNuvem(); else { migrarDiv3(); migrarPilates(); migrarPilatesCada(); render(); }
       return true;
     }
     return false;
@@ -275,6 +286,19 @@ function migrarPilates() {
   const ops = [];
   if (S.contas["c-pilates"] && !S.contas["c-pilates"].div) ops.push({ m: "PUT", p: "contas/c-pilates/div", b: true });
   ops.push({ m: "PUT", p: "config/migPilates", b: true });
+  mutate(ops);
+}
+/* migração única (dez/2026): o Pilates NÃO se divide — Diogo e Henrique transferem, cada um, os R$ 74 inteiros para
+   a Aline ("pagar integralmente 74 reais pra Aline, eu e Henrique"). Sai o ÷ 3, entra `cada`. */
+function migrarPilatesCada() {
+  if (!S.config || S.config.migPilatesCada) return;
+  const ops = [], c = S.contas["c-pilates"];
+  if (c) {
+    if (c.div) ops.push({ m: "DELETE", p: "contas/c-pilates/div" });
+    if (!c.cada) ops.push({ m: "PUT", p: "contas/c-pilates/cada", b: true });
+    if (c.valor !== 74) ops.push({ m: "PUT", p: "contas/c-pilates/valor", b: 74 });
+  }
+  ops.push({ m: "PUT", p: "config/migPilatesCada", b: true });
   mutate(ops);
 }
 /* 1ª vez (nuvem vazia): grava as contas iniciais e os nomes */
@@ -379,7 +403,7 @@ function cardGrupo(cd) {
 /* ---------- contas e ajustes (atrás da engrenagem) ---------- */
 /* resumo de uma conta na lista: quem paga e só o que foge do "todo mês, sem fim" */
 function resumoConta(c) {
-  const t = [c.resp === "rodizio" ? "Revezando " + cicloDe(c).map(ini).join(" → ") : nome(c.resp) + (c.div ? " paga · ÷ 3" : "")];
+  const t = [c.resp === "rodizio" ? "Revezando " + cicloDe(c).map(ini).join(" → ") : (c.cada ? P.filter((p) => p !== c.resp).map(nome).join(" e ") + " pagam para " + nome(c.resp) : nome(c.resp) + (c.div ? " paga · ÷ 3" : ""))];
   if (c.freq === "anual") t.push("todo " + MESES[(c.mes || 1) - 1]);
   if (c.fim) t.push((c.fim < YM_HOJE ? "acabou em " : "até ") + ymCurto(c.fim));
   return t.join(" · ");
@@ -489,7 +513,8 @@ function sheetCard() {
       <ul class="lin">${outros.map((p) => { const ok = !!(x.e.rep && x.e.rep[p]); return `<li>${av(p, true)}<span>${esc(nome(p))}</span><span class="st${ok ? " ok" : ""}">${ok ? "✓ transferiu" : "ainda não transferiu"}</span></li>`; }).join("")}</ul></div>`;
   }
   if (cd.tipo === "repasse") {
-    h += `<div class="blk"><p>Boleto de <b class="num">${brl(x.valor)}</b> ÷ 3</p></div>`;
+    h += x.cada ? `<div class="blk"><p>Valor inteiro: <b class="num">${brl(x.valor)}</b> por mês, de cada um.</p></div>`
+      : `<div class="blk"><p>Boleto de <b class="num">${brl(x.valor)}</b> ÷ 3</p></div>`;
   }
   const rot = cd.tipo === "repasse" ? ["Marcar como transferido", "✓ Transferido · desmarcar"]
     : cd.tipo === "boleto" ? ["Marcar boleto como pago", "✓ Boleto pago · desmarcar"] : ["Marcar como pago", "✓ Pago · desmarcar"];
@@ -519,9 +544,10 @@ function sheetGrupo(cd) {
   let h = `<div class="grab"></div><p class="sh-k">${esc(ymNome(ym))}</p><h2 id="shT">${esc(tit)}</h2>
     <p class="sh-v num">${cd.valor == null ? "Sem valor ainda" : brl(cd.valor)}</p>
     <p class="sh-who">${av(cd.p, true)}<span>${quem}</span></p>
-    <div class="blk"><p class="blk-t">Total ÷ 3</p><ul class="lin lg">${cd.its.map((i) => {
+    <div class="blk"><p class="blk-t">${cd.its.every((i) => i.cada) ? "Valor inteiro, todo mês" : cd.its.some((i) => i.cada) ? "Contas" : "Total ÷ 3"}</p><ul class="lin lg">${cd.its.map((i) => {
       const c = i.x.c, par = i.x.parcela ? ` · ${i.x.parcela.n}/${i.x.parcela.de}` : "";
-      return `<li><button type="button" class="lin-b" data-abrir="${esc(c.id)}"><span class="lin-nm">${esc(c.nome)}<small>${i.x.valor == null ? "sem valor" : esc(num(i.x.valor)) + " ÷ 3"}${esc(par)}</small></span><b class="num">${esc(num(i.parte))}</b>${icon("i-next")}</button></li>`;
+      const sub = i.x.valor == null ? "sem valor" : i.cada ? "valor inteiro" : num(i.x.valor) + " ÷ 3";
+      return `<li><button type="button" class="lin-b" data-abrir="${esc(i.cada ? c.id + ":" + cd.p : c.id)}"><span class="lin-nm">${esc(c.nome)}<small>${esc(sub)}${esc(par)}</small></span><b class="num">${esc(num(i.parte))}</b>${icon("i-next")}</button></li>`;
     }).join("")}</ul></div>`;
   if (!rep) {
     h += `<div class="blk"><p class="blk-t">Transferências para ${esc(nome(r))}</p><ul class="lin">${outros.map((p) => {
@@ -563,10 +589,12 @@ function sheetConta() {
     <div class="fld"><span class="fl">Quem paga</span>${segP("cresp", d.resp, `<button type="button" class="${rod ? "on" : ""}" data-cresp="rodizio">Revezando</button>`)}
       ${rod ? `<p class="help">${esc(ciclo.map(nome).join(" → "))}, ${d.freq === "anual" ? "um ano" : "um mês"} cada, a partir de ${esc(ymCurto(d.ini || YM_HOJE))}.</p>
         <div class="fld" style="margin:10px 0 0"><span class="fl">Começa com</span>${segP("cciclo", ciclo[0])}</div>` : ""}</div>
-    ${!rod ? `<div class="fld"><span class="fl">Dividir por 3?</span><div class="seg" role="group">
-      <button type="button" class="${!d.div ? "on" : ""}" data-cdiv="0">Não</button>
-      <button type="button" class="${d.div ? "on" : ""}" data-cdiv="1">Sim</button></div>
-      ${d.div ? `<p class="help">${esc(nome(d.resp))} paga o boleto e os outros dois transferem 1/3 cada.</p>` : ""}</div>` : ""}
+    ${!rod ? `<div class="fld"><span class="fl">E os outros dois?</span><div class="seg" role="group">
+      <button type="button" class="${!d.div && !d.cada ? "on" : ""}" data-cdiv="0">Nada</button>
+      <button type="button" class="${d.div ? "on" : ""}" data-cdiv="1">÷ 3</button>
+      <button type="button" class="${d.cada ? "on" : ""}" data-cdiv="2">Valor inteiro</button></div>
+      ${d.div ? `<p class="help">${esc(nome(d.resp))} paga o boleto e os outros dois transferem 1/3 cada.</p>`
+        : d.cada ? `<p class="help">${esc(P.filter((p) => p !== d.resp).map(nome).join(" e "))} transferem, cada um, o valor inteiro para ${esc(nome(d.resp))}.</p>` : ""}</div>` : ""}
     <div class="fld"><span class="fl">Repete</span><div class="seg" role="group">
       <button type="button" class="${d.freq !== "anual" ? "on" : ""}" data-cfreq="mensal">Todo mês</button>
       <button type="button" class="${d.freq === "anual" ? "on" : ""}" data-cfreq="anual">Todo ano</button></div></div>
@@ -583,7 +611,7 @@ function sheetConta() {
 function ajudaValor(v, d) {
   if (Number.isNaN(v)) return "Valor inválido.";
   if (v == null) return "Vazio = ainda não sabe; fica fora do total até preencher.";
-  return d.div ? brl(v / 3) + " para cada um." : brl(v);
+  return d.div ? brl(v / 3) + " para cada um." : d.cada ? brl(v) + " de cada um." : brl(v);
 }
 function lerFormConta() {
   const d = sheet.d; if (!d) return;
@@ -670,6 +698,7 @@ function salvarConta() {
   if (d.fim) c.fim = d.fim;
   if (c.resp === "rodizio") c.ciclo = cicloDe(d).slice();
   else if (d.div) c.div = true;
+  else if (d.cada) c.cada = true;
   fecharSheet();
   mutate({ m: "PUT", p: "contas/" + id, b: c });
   toast(prev ? "Conta salva" : "Conta adicionada");
@@ -721,7 +750,7 @@ function onClick(e) {
   if (ds.cfreq) { lerFormConta(); sheet.d.freq = ds.cfreq; renderSheet(); return; }
   if (ds.cresp) { lerFormConta(); sheet.d.resp = ds.cresp; if (ds.cresp === "rodizio") sheet.d.div = false; renderSheet(); return; }
   if (ds.cciclo) { lerFormConta(); const i = P.indexOf(ds.cciclo); sheet.d.ciclo = P.slice(i).concat(P.slice(0, i)); renderSheet(); return; }
-  if (ds.cdiv) { lerFormConta(); sheet.d.div = ds.cdiv === "1"; renderSheet(); return; }
+  if (ds.cdiv) { lerFormConta(); sheet.d.div = ds.cdiv === "1"; sheet.d.cada = ds.cdiv === "2"; renderSheet(); return; }
   if (ds.csalvar !== undefined) { salvarConta(); return; }
   if (ds.cexcluir !== undefined) { excluirConta(); return; }
 }
