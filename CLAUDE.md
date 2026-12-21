@@ -696,7 +696,12 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   **ninguém vê 5.000** no quadro. Chaves: `g:<quem paga>` e `g:<quem paga>:<p>`; o check marca/desmarca todas as contas do
   grupo (`pago` ou `rep/<p>` de cada uma). Painel do grupo (`sheetGrupo`): cada conta com "total ÷ 3 = parte" (toque abre a
   conta para "Ajustar só este mês", ex.: luz que veio diferente) e quem já transferiu. Os cartões por conta (boleto/repasse)
-  ficam em `soltos` (só para o painel de cada conta). O total do mês = gasto da mãe + o Pilates dos dois (8.021,55 em jan/27).
+  ficam em `soltos` (só para o painel de cada conta). **A divisão de Luz, Internet e Alimentação só começa em set/2027**
+  (dez/2026: *"luz, internet e alimentação passa a contar pra eles em set 27"*): campo **`divIni: "2027-09"`** — antes desse
+  mês a conta não é dividida e aparece como cartão normal na coluna do Diogo (jan–ago/27: Diogo vê Luz 140, Internet 100,
+  Alimentação 967 e "Hospital ÷ 3"; Aline e Henrique veem "Para Diogo · 1.666,69 · Hospital"; set/27 = "4 contas ÷ 3").
+  Migração única `migrarDivSet27` (marcador `config/migDivSet27`); no editor, "Dividir a partir de" (mês) aparece com ÷ 3.
+  O total do mês = gasto da mãe + o Pilates dos dois (8.021,55 em jan/27).
   **Pilates — VALOR INTEIRO, SEM DIVIDIR** (dez/2026, depois de 2 erros meus — 74 ÷ 3 = 24,67 e depois 225 ÷ 3 = 75 —
   o Diogo: *"falei mil vezes que tenho que pagar integralmente 74 reais pra Aline, eu e Henrique; por que continua
   dividindo?"*): **Diogo e Henrique transferem, CADA UM, R$ 74 inteiros para a Aline** todo mês. Conta com **`cada:
@@ -721,7 +726,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   "vez" em verde-água se confundia com o verde do pago, e o âmbar do "sem valor" era quase o laranja do Henrique. ⚠️ O seletor do tema escuro é **`html[data-tema="escuro"]`** — com
   `[data-tema="escuro"]` solto, o botão "Escuro" dos Ajustes (que tem `data-tema="escuro"`) pegava as cores do tema escuro.
 - **Modelo:** conta = `{nome, emoji, valor (null = "sem valor", fica fora do total), freq mensal|anual, mes (anual),
-  resp di|li|hen|rodizio, ciclo (rodízio, a partir de ini, 1 mês ou 1 ano cada), div (÷3), cada (os outros dois pagam o valor inteiro a quem recebe), ini, fim}`.
+  resp di|li|hen|rodizio, ciclo (rodízio, a partir de ini, 1 mês ou 1 ano cada), div (÷3), divIni (mês em que a divisão começa), cada (os outros dois pagam o valor inteiro a quem recebe), ini, fim}`.
   **Conta dividida (`div`)**: `resp` paga o boleto inteiro e os outros dois repassam 1/3 — no quadro, o boleto inteiro
   fica na coluna de quem paga e cada um dos outros ganha um cartão de repasse ("→ Diogo"), cada um com seu check
   (`meses/<ym>/<id>/pago` e `.../rep/<p>`). Ajuste de um mês só (painel do cartão): `valor`, `resp`, `obs`.
@@ -737,7 +742,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   transferência com o **"Para <nome>" na cor de quem recebe** (`.cd.para-<p>`), para não parecerem conta; o cartão de quem
   paga as divididas diz **"4 contas ÷ 3 · cada um"** (mesmo "4 contas" do "Para Diogo"); painel do grupo: "por pessoa",
   "Diogo paga as 4 contas", bloco "Conta por conta"; pago com contorno visível.
-- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v8 = acabamento da crítica visual) ao mexer em qualquer arquivo.
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v9 = divisão de luz/internet/alimentação a partir de set/27) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887

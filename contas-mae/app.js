@@ -19,15 +19,15 @@ const MES3 = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "ou
 /* Contas iniciais (dez/2026, passadas pelo Diogo). Ids fixos: semear duas vezes não duplica.
    Hospital: o boleto é 3 × 1.666,69 — o Diogo paga o boleto e a Aline e o Henrique transferem a parte deles. */
 const SEED = {
-  "c-luz":      { nome: "Luz", emoji: "💡", valor: 140, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 1 },
-  "c-internet": { nome: "Internet", emoji: "📶", valor: 100, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 2 },
-  "c-alim":     { nome: "Alimentação", emoji: "🛒", valor: 967, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 3 },
+  "c-luz":      { nome: "Luz", emoji: "💡", valor: 140, freq: "mensal", resp: "di", div: true, divIni: "2027-09", ini: "2027-01", ordem: 1 },
+  "c-internet": { nome: "Internet", emoji: "📶", valor: 100, freq: "mensal", resp: "di", div: true, divIni: "2027-09", ini: "2027-01", ordem: 2 },
+  "c-alim":     { nome: "Alimentação", emoji: "🛒", valor: 967, freq: "mensal", resp: "di", div: true, divIni: "2027-09", ini: "2027-01", ordem: 3 },
   "c-hosp":     { nome: "Hospital", emoji: "🏥", valor: 5000.07, freq: "mensal", resp: "di", div: true, ini: "2027-01", fim: "2027-09", ordem: 4 },
   "c-prevent":  { nome: "Prevent Senior", emoji: "🩺", valor: 1666.48, freq: "mensal", resp: "rodizio", ciclo: ["di", "li", "hen"], ini: "2027-01", ordem: 5 },
   "c-pilates":  { nome: "Pilates", emoji: "🧘", valor: 74, freq: "mensal", resp: "li", cada: true, ini: "2027-01", ordem: 6 },
   "c-cemit":    { nome: "Cemitério", emoji: "🕊️", valor: null, freq: "anual", mes: 1, resp: "li", ini: "2027-01", ordem: 7 }
 };
-const CONFIG_PADRAO = { migDiv3: true, migPilates: true, migPilatesCada: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
+const CONFIG_PADRAO = { migDiv3: true, migPilates: true, migPilatesCada: true, migDivSet27: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
 
 let S = { contas: {}, meses: {}, config: null };
 let lastAt = null, cloudOk = null, localRev = 0;
@@ -95,7 +95,8 @@ function noMes(c, ym) {
   const resp = P.includes(e.resp) ? e.resp : respPadrao(c, ym);
   const valor = typeof e.valor === "number" ? e.valor : (typeof c.valor === "number" ? c.valor : null);
   const parcela = c.fim && c.freq !== "anual" ? { n: ymDiff(c.ini, ym) + 1, de: ymDiff(c.ini, c.fim) + 1 } : null;
-  const div = !!c.div && c.resp !== "rodizio", cada = !div && !!c.cada && c.resp !== "rodizio";
+  /* divIni: a divisão ÷ 3 só vale a partir desse mês; antes, quem paga paga sozinho */
+  const div = !!c.div && c.resp !== "rodizio" && !(c.divIni && ym < c.divIni), cada = !div && !!c.cada && c.resp !== "rodizio";
   return { c, e, resp, valor, div, cada, parcela };
 }
 /* O que cada pessoa paga no mês. Contas divididas (÷ 3) ficam AGRUPADAS por quem paga os boletos: quem paga vê um
@@ -265,7 +266,7 @@ function pull() {
       lastAt = data._at ?? null;
       cloudOk = true;
       saveLocal();
-      if (semear) semearNuvem(); else { migrarDiv3(); migrarPilates(); migrarPilatesCada(); render(); }
+      if (semear) semearNuvem(); else { migrarDiv3(); migrarPilates(); migrarPilatesCada(); migrarDivSet27(); render(); }
       return true;
     }
     return false;
@@ -299,6 +300,15 @@ function migrarPilatesCada() {
     if (c.valor !== 74) ops.push({ m: "PUT", p: "contas/c-pilates/valor", b: 74 });
   }
   ops.push({ m: "PUT", p: "config/migPilatesCada", b: true });
+  mutate(ops);
+}
+/* migração única (dez/2026): Luz, Internet e Alimentação só passam a ser ÷ 3 em set/2027 — até ago/27 o Diogo paga
+   sozinho ("ajuste que luz, internet e alimentação passa a contar pra eles em set 27") */
+function migrarDivSet27() {
+  if (!S.config || S.config.migDivSet27) return;
+  const ops = [];
+  for (const id of ["c-luz", "c-internet", "c-alim"]) if (S.contas[id] && S.contas[id].div && !S.contas[id].divIni) ops.push({ m: "PUT", p: `contas/${id}/divIni`, b: "2027-09" });
+  ops.push({ m: "PUT", p: "config/migDivSet27", b: true });
   mutate(ops);
 }
 /* 1ª vez (nuvem vazia): grava as contas iniciais e os nomes */
@@ -404,7 +414,7 @@ function cardGrupo(cd) {
 /* ---------- contas e ajustes (atrás da engrenagem) ---------- */
 /* resumo de uma conta na lista: quem paga e só o que foge do "todo mês, sem fim" */
 function resumoConta(c) {
-  const t = [c.resp === "rodizio" ? "Revezando " + cicloDe(c).map(ini).join(" → ") : (c.cada ? P.filter((p) => p !== c.resp).map(nome).join(" e ") + " pagam para " + nome(c.resp) : nome(c.resp) + (c.div ? " paga · ÷ 3" : ""))];
+  const t = [c.resp === "rodizio" ? "Revezando " + cicloDe(c).map(ini).join(" → ") : (c.cada ? P.filter((p) => p !== c.resp).map(nome).join(" e ") + " pagam para " + nome(c.resp) : nome(c.resp) + (c.div ? " paga · ÷ 3" + (c.divIni ? " a partir de " + ymCurto(c.divIni) : "") : ""))];
   if (c.freq === "anual") t.push("todo " + MESES[(c.mes || 1) - 1]);
   if (c.fim) t.push((c.fim < YM_HOJE ? "acabou em " : "até ") + ymCurto(c.fim));
   return t.join(" · ");
@@ -595,7 +605,9 @@ function sheetConta() {
       <button type="button" class="${!d.div && !d.cada ? "on" : ""}" data-cdiv="0">Nada</button>
       <button type="button" class="${d.div ? "on" : ""}" data-cdiv="1">÷ 3</button>
       <button type="button" class="${d.cada ? "on" : ""}" data-cdiv="2">Valor inteiro</button></div>
-      ${d.div ? `<p class="help">${esc(nome(d.resp))} paga o boleto e os outros dois transferem 1/3 cada.</p>`
+      ${d.div ? `<p class="help">${esc(nome(d.resp))} paga o boleto e os outros dois transferem 1/3 cada.</p>
+        <div class="fld" style="margin:10px 0 0"><label for="cDivIni">Dividir a partir de</label><input id="cDivIni" type="month" value="${esc(d.divIni || "")}" />
+        <p class="help">Vazio = desde o começo. Antes desse mês, ${esc(nome(d.resp))} paga sozinho.</p></div>`
         : d.cada ? `<p class="help">${esc(P.filter((p) => p !== d.resp).map(nome).join(" e "))} transferem, cada um, o valor inteiro para ${esc(nome(d.resp))}.</p>` : ""}</div>` : ""}
     <div class="fld"><span class="fl">Repete</span><div class="seg" role="group">
       <button type="button" class="${d.freq !== "anual" ? "on" : ""}" data-cfreq="mensal">Todo mês</button>
@@ -623,6 +635,7 @@ function lerFormConta() {
   if (g("cMes") !== undefined) d.mes = Number(g("cMes"));
   if (g("cIni") !== undefined) d.ini = g("cIni");
   if (g("cFim") !== undefined) d.fim = g("cFim");
+  if (g("cDivIni") !== undefined) d.divIni = g("cDivIni");
 }
 function lerFormCard() {
   const d = sheet.d; if (!d) return;
@@ -699,7 +712,7 @@ function salvarConta() {
   if (c.freq === "anual") c.mes = d.mes || 1;
   if (d.fim) c.fim = d.fim;
   if (c.resp === "rodizio") c.ciclo = cicloDe(d).slice();
-  else if (d.div) c.div = true;
+  else if (d.div) { c.div = true; if (/^\d{4}-\d{2}$/.test(d.divIni || "") && d.divIni > d.ini) c.divIni = d.divIni; }
   else if (d.cada) c.cada = true;
   fecharSheet();
   mutate({ m: "PUT", p: "contas/" + id, b: c });
