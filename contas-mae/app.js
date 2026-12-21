@@ -24,10 +24,10 @@ const SEED = {
   "c-alim":     { nome: "Alimentação", emoji: "🛒", valor: 967, freq: "mensal", resp: "di", div: true, ini: "2027-01", ordem: 3 },
   "c-hosp":     { nome: "Hospital", emoji: "🏥", valor: 5000.07, freq: "mensal", resp: "di", div: true, ini: "2027-01", fim: "2027-09", ordem: 4 },
   "c-prevent":  { nome: "Prevent Senior", emoji: "🩺", valor: 1666.48, freq: "mensal", resp: "rodizio", ciclo: ["di", "li", "hen"], ini: "2027-01", ordem: 5 },
-  "c-pilates":  { nome: "Pilates", emoji: "🧘", valor: 74, freq: "mensal", resp: "li", ini: "2027-01", ordem: 6 },
+  "c-pilates":  { nome: "Pilates", emoji: "🧘", valor: 74, freq: "mensal", resp: "li", div: true, ini: "2027-01", ordem: 6 },
   "c-cemit":    { nome: "Cemitério", emoji: "🕊️", valor: null, freq: "anual", mes: 1, resp: "li", ini: "2027-01", ordem: 7 }
 };
-const CONFIG_PADRAO = { migDiv3: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
+const CONFIG_PADRAO = { migDiv3: true, migPilates: true, nomes: { di: "Diogo", li: "Aline", hen: "Henrique" }, semeado: true };
 
 let S = { contas: {}, meses: {}, config: null };
 let lastAt = null, cloudOk = null, localRev = 0;
@@ -120,7 +120,7 @@ function cardsDoMes(ym) {
       (grupos[x.resp] = grupos[x.resp] || []).push({ x, parte });
     }
   }
-  for (const r of Object.keys(grupos)) {
+  for (const r of Object.keys(grupos).reverse()) {
     const its = grupos[r], soma = (l) => l.some((i) => i.parte != null) ? cent(l.reduce((t, i) => t + (i.parte || 0), 0)) : null;
     por[r].unshift({ k: "g:" + r, tipo: "grupo", p: r, its, valor: soma(its), pago: its.every((i) => i.x.e.pago) });
     for (const p of P) if (p !== r) {
@@ -254,7 +254,7 @@ function pull() {
       lastAt = data._at ?? null;
       cloudOk = true;
       saveLocal();
-      if (semear) semearNuvem(); else { migrarDiv3(); render(); }
+      if (semear) semearNuvem(); else { migrarDiv3(); migrarPilates(); render(); }
       return true;
     }
     return false;
@@ -267,6 +267,14 @@ function migrarDiv3() {
   const ops = [];
   for (const id of ["c-luz", "c-internet", "c-alim"]) if (S.contas[id] && !S.contas[id].div) ops.push({ m: "PUT", p: `contas/${id}/div`, b: true });
   ops.push({ m: "PUT", p: "config/migDiv3", b: true });
+  mutate(ops);
+}
+/* migração única: Pilates (Aline paga) também ÷ 3 — Diogo e Henrique transferem a parte para a Aline */
+function migrarPilates() {
+  if (!S.config || S.config.migPilates) return;
+  const ops = [];
+  if (S.contas["c-pilates"] && !S.contas["c-pilates"].div) ops.push({ m: "PUT", p: "contas/c-pilates/div", b: true });
+  ops.push({ m: "PUT", p: "config/migPilates", b: true });
   mutate(ops);
 }
 /* 1ª vez (nuvem vazia): grava as contas iniciais e os nomes */
@@ -360,7 +368,7 @@ function card(cd) {
 /* cartão das contas divididas, agrupadas: a parte de quem paga, ou o quanto cada um transfere pra ele */
 function cardGrupo(cd) {
   const um = cd.its.length === 1, nm = cd.tipo === "grupoRep" ? "Para " + nome(cd.para) : (um ? cd.its[0].x.c.nome : "Contas ÷ 3");
-  const meta = (cd.tipo === "grupoRep" && um ? cd.its[0].x.c.nome + " · " : "") + (um ? "÷ 3" : cd.its.length + " contas");
+  const meta = cd.tipo === "grupoRep" && um ? cd.its[0].x.c.nome : (um ? "÷ 3" : cd.its.length + " contas");
   const feito = cd.tipo === "grupoRep" ? "transferido" : "pago";
   return `<article class="cd${cd.pago ? " ok" : ""}">
     <button type="button" class="cd-b" data-abrir="${esc(cd.k)}"><span class="cd-nm">${esc(nm)}</span><span class="cd-v num">${num(cd.valor)}</span><span class="cd-meta">${esc(meta)}</span></button>

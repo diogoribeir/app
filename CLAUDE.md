@@ -697,6 +697,10 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   grupo (`pago` ou `rep/<p>` de cada uma). Painel do grupo (`sheetGrupo`): cada conta com "total ÷ 3 = parte" (toque abre a
   conta para "Ajustar só este mês", ex.: luz que veio diferente) e quem já transferiu. Os cartões por conta (boleto/repasse)
   ficam em `soltos` (só para o painel de cada conta). O total do mês continua sendo o gasto da mãe (7.947,55).
+  **Pilates** (dez/2026: *"deixa pra Aline, ela que recebe; tem que pôr pra mim e Henrique pagar pra ela"*): a Aline paga
+  os 74 e também é ÷ 3 (migração única `migrarPilates`, marcador `config/migPilates`) — grupo da Aline: ela vê "Pilates ·
+  24,67 · ÷ 3", Diogo e Henrique veem **"Para Aline · 24,67 · Pilates"**. Os grupos aparecem na ordem dos pagadores
+  (Diogo antes de Aline). Grupo de uma conta só usa o nome da conta.
 - **Painel do cartão (`sheetCard`, painel de baixo; o voltar do celular fecha):** mês (+ "parcela n de N"), nome, valor
   grande, quem paga ("É a vez de X" / "X paga o boleto" / "X transfere para Y" / "X paga todo mês"), **"Vez de pagar"**
   (rodízio: mês anterior + 4 próximos, com "✓ pago"), a conta do boleto em uma linha ("R$ 1.666,69 para cada um ·
@@ -724,7 +728,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Sincronização:** RTDB REST, nó **`planos/contas-mae-k7q2x9`**; uma chave por conta e por conta-mês, toda edição
   por `mutate(ops)` → local + outbox (`contasmae:outbox`) + `flush()`; `_at` + polling 10s + ao voltar. Nuvem vazia →
   semeia `SEED` + `config` (`semearNuvem`).
-- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v5 = contas ÷ 3 agrupadas) ao mexer em qualquer arquivo.
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v6 = Pilates ÷ 3 para a Aline) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887
