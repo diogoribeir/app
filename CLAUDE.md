@@ -696,10 +696,14 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   **ninguém vê 5.000** no quadro. Chaves: `g:<quem paga>` e `g:<quem paga>:<p>`; o check marca/desmarca todas as contas do
   grupo (`pago` ou `rep/<p>` de cada uma). Painel do grupo (`sheetGrupo`): cada conta com "total ÷ 3 = parte" (toque abre a
   conta para "Ajustar só este mês", ex.: luz que veio diferente) e quem já transferiu. Os cartões por conta (boleto/repasse)
-  ficam em `soltos` (só para o painel de cada conta). O total do mês continua sendo o gasto da mãe (7.947,55).
-  **Pilates** (dez/2026: *"deixa pra Aline, ela que recebe; tem que pôr pra mim e Henrique pagar pra ela"*): a Aline paga
-  os 74 e também é ÷ 3 (migração única `migrarPilates`, marcador `config/migPilates`) — grupo da Aline: ela vê "Pilates ·
-  24,67 · ÷ 3", Diogo e Henrique veem **"Para Aline · 24,67 · Pilates"**. Os grupos aparecem na ordem dos pagadores
+  ficam em `soltos` (só para o painel de cada conta). O total do mês = gasto da mãe + o Pilates dos dois (8.021,55 em jan/27).
+  **Pilates — VALOR INTEIRO, SEM DIVIDIR** (dez/2026, depois de 2 erros meus — 74 ÷ 3 = 24,67 e depois 225 ÷ 3 = 75 —
+  o Diogo: *"falei mil vezes que tenho que pagar integralmente 74 reais pra Aline, eu e Henrique; por que continua
+  dividindo?"*): **Diogo e Henrique transferem, CADA UM, R$ 74 inteiros para a Aline** todo mês. Conta com **`cada:
+  true`** (não `div`): `valor` = o que cada um dos outros dois transfere a quem recebe (`resp`); quem recebe **não tem
+  cartão** dessa conta; os outros veem **"Para Aline · 74 · Pilates"**; no total entra `valor × 2`. No editor de conta,
+  "E os outros dois?" = **Nada · ÷ 3 · Valor inteiro**. Migração única `migrarPilatesCada` (tira `div`, põe `cada`,
+  valor 74; marcador `config/migPilatesCada`). ⚠️ Nunca mostrar "÷ 3" no Pilates. Os grupos aparecem na ordem dos pagadores
   (Diogo antes de Aline). Grupo de uma conta só usa o nome da conta.
 - **Painel do cartão (`sheetCard`, painel de baixo; o voltar do celular fecha):** mês (+ "parcela n de N"), nome, valor
   grande, quem paga ("É a vez de X" / "X paga o boleto" / "X transfere para Y" / "X paga todo mês"), **"Vez de pagar"**
@@ -717,18 +721,18 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   "vez" em verde-água se confundia com o verde do pago, e o âmbar do "sem valor" era quase o laranja do Henrique. ⚠️ O seletor do tema escuro é **`html[data-tema="escuro"]`** — com
   `[data-tema="escuro"]` solto, o botão "Escuro" dos Ajustes (que tem `data-tema="escuro"`) pegava as cores do tema escuro.
 - **Modelo:** conta = `{nome, emoji, valor (null = "sem valor", fica fora do total), freq mensal|anual, mes (anual),
-  resp di|li|hen|rodizio, ciclo (rodízio, a partir de ini, 1 mês ou 1 ano cada), div (÷3), ini, fim}`.
+  resp di|li|hen|rodizio, ciclo (rodízio, a partir de ini, 1 mês ou 1 ano cada), div (÷3), cada (os outros dois pagam o valor inteiro a quem recebe), ini, fim}`.
   **Conta dividida (`div`)**: `resp` paga o boleto inteiro e os outros dois repassam 1/3 — no quadro, o boleto inteiro
   fica na coluna de quem paga e cada um dos outros ganha um cartão de repasse ("→ Diogo"), cada um com seu check
   (`meses/<ym>/<id>/pago` e `.../rep/<p>`). Ajuste de um mês só (painel do cartão): `valor`, `resp`, `obs`.
 - **Dados iniciais (dez/2026, do Diogo):** Diogo: Luz 140, Internet 100, Alimentação 967; **Hospital** = boleto
   5.000,07 (3 × 1.666,69 — "o valor já é a parcela que cada um paga; eles transferem pra mim que pago o total"),
-  dividida, jan/27–set/27; **Prevent Senior** 1.666,48 em rodízio Di→Li→Hen a partir de jan/27; Aline: Pilates 74 e
+  dividida, jan/27–set/27; **Prevent Senior** 1.666,48 em rodízio Di→Li→Hen a partir de jan/27; Aline recebe o Pilates (74 inteiros de Diogo e de Henrique) e paga o
   **Cemitério** anual (sem valor e mês = janeiro, a confirmar). Tudo começa em jan/2027.
 - **Sincronização:** RTDB REST, nó **`planos/contas-mae-k7q2x9`**; uma chave por conta e por conta-mês, toda edição
   por `mutate(ops)` → local + outbox (`contasmae:outbox`) + `flush()`; `_at` + polling 10s + ao voltar. Nuvem vazia →
   semeia `SEED` + `config` (`semearNuvem`).
-- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v6 = Pilates ÷ 3 para a Aline) ao mexer em qualquer arquivo.
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v7 = Pilates: 74 inteiros de cada um para a Aline) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887
