@@ -298,6 +298,9 @@ function render() {
 }
 
 /* ---------- Mês ---------- */
+/* Grade estilo planilha/Tricount: as contas são as linhas e os irmãos as colunas. Na célula de quem paga vai o
+   valor e o check (pago / transferido); célula vazia = a pessoa não tem nada naquela conta. Sem total por irmão:
+   com o rodízio ele muda todo mês e não diz nada (pedido do Diogo, dez/2026) — a divisão justa é a do ano. */
 function viewMes() {
   const ym = ui.ym;
   const L = linhasDoMes(ym);
@@ -310,48 +313,58 @@ function viewMes() {
     <button class="iconbtn" type="button" data-ym="1" aria-label="Próximo mês">›</button>
   </div>`;
   if (!L.length) {
-    return h + `<div class="card"><p class="big" style="font-size:1.25rem">Nenhuma conta neste mês</p>
+    return h + `<div class="card empty"><p class="et">Nenhuma conta neste mês</p>
       <p class="sub">As contas começam em ${esc(primeiroMes() ? ymNome(primeiroMes()).toLowerCase() : "—")}.</p>
-      <div class="btnrow" style="margin-top:12px">${primeiroMes() ? `<button class="btn" type="button" data-irym="${primeiroMes()}">Ir para ${esc(ymCurto(primeiroMes()))}</button>` : ""}<button class="btn ghost" type="button" data-nova>＋ Nova conta</button></div></div>`;
+      <div class="btnrow" style="margin-top:14px">${primeiroMes() ? `<button class="btn" type="button" data-irym="${primeiroMes()}">Ir para ${esc(ymCurto(primeiroMes()))}</button>` : ""}<button class="btn ghost" type="button" data-nova>＋ Nova conta</button></div></div>`;
   }
   const pct = total ? Math.round((pago / total) * 100) : 0;
-  h += `<div class="card">
-    <p class="lbl">Total do mês</p>
-    <p class="big num">${brl(total)}</p>
+  h += `<div class="card sum">
+    <div class="sum-r"><div><p class="lbl">Total do mês</p><p class="big num">${brl(total)}</p></div>
+      <div class="sum-3"><p class="lbl">Cada um ÷ 3</p><p class="mid num">${brl(total / 3)}</p></div></div>
     <div class="bar" role="img" aria-label="${pct}% pago"><i style="width:${pct}%"></i></div>
-    <div class="row2"><span class="num">${brl(pago)} pago</span><span class="muted">${nPend ? (nPend === 1 ? "falta 1 conta" : "faltam " + nPend + " contas") : "tudo pago ✓"}</span></div>
-    <div class="share"><span>Cada um (÷ 3)</span><b class="num">${brl(total / 3)}</b></div>
+    <div class="row2"><span class="num"><b>${brl(pago)}</b> pago</span><span class="muted">${nPend ? nPend + " a pagar" : "tudo pago ✓"}</span></div>
   </div>`;
-  if (!eu) h += `<div class="card"><p class="lbl">Este celular é de quem?</p><p class="sub" style="margin:0 0 10px">Suas contas aparecem primeiro.</p>${segP("eu", null)}</div>`;
-  for (const p of eu ? [eu].concat(P.filter((q) => q !== eu)) : P) {
-    const lp = L.filter((l) => l.p === p);
-    const tot = lp.reduce((s, l) => s + (l.valor || 0), 0);
-    const pend = lp.filter((l) => !l.pago).length;
-    h += `<section class="card grp" aria-label="${esc(nome(p))}">
-      <div class="grp-h">${pill(p)}<span class="nm">${esc(nome(p))}${p === eu ? ' <span class="voce">você</span>' : ""}</span>
-        <span class="tot num">${brl(tot)}<span class="st">${lp.length ? (pend ? (pend === 1 ? "1 a pagar" : pend + " a pagar") : "tudo pago ✓") : ""}</span></span></div>
-      ${lp.length ? lp.map(linhaMes).join("") : `<p class="empty-p">Nada neste mês</p>`}
-    </section>`;
+  if (!eu) h += `<div class="card ask"><p class="et">Qual é você?</p><p class="sub" style="margin:0 0 10px">Sua coluna fica destacada.</p>${segP("eu", null)}</div>`;
+  // uma linha por conta, com a célula de cada irmão
+  const rows = [];
+  const porConta = {};
+  for (const l of L) {
+    let r = porConta[l.x.c.id];
+    if (!r) { r = porConta[l.x.c.id] = { x: l.x, cel: {} }; rows.push(r); }
+    r.cel[l.p] = l;
   }
+  const meCls = (p) => (p === eu ? " me " + p : "");
+  h += `<div class="grade" role="table" aria-label="Contas de ${esc(ymNome(ym))}">
+    <div class="gh" role="row"><span class="gc0" role="columnheader"><span class="sr">Conta</span></span>${P.map((p) =>
+      `<span class="gc${meCls(p)}" role="columnheader" aria-label="${esc(nome(p))}${p === eu ? " (você)" : ""}">${pill(p)}<span class="gn" aria-hidden="true">${p === eu ? "Você" : esc(nome(p))}</span></span>`).join("")}</div>
+    ${rows.map((r) => linhaGrade(r, meCls)).join("")}
+  </div>`;
   return h;
 }
-function linhaMes(l) {
-  const { x } = l, c = x.c;
-  let nm = c.nome, meta = [];
-  if (l.tipo === "repasse") meta.push("repasse p/ " + nome(x.resp));
-  if (l.tipo === "parte") meta.push("sua parte (÷ 3)");
-  if (x.parcela) meta.push("parcela " + x.parcela.n + "/" + x.parcela.de);
-  if (c.resp === "rodizio" && l.tipo === "conta") meta.push("rodízio");
+function linhaGrade(r, meCls) {
+  const { x } = r, c = x.c;
+  const meta = [];
+  if (x.div) meta.push("÷ 3");
+  if (x.parcela) meta.push("parcela\u00a0" + x.parcela.n + "/" + x.parcela.de);
+  if (c.resp === "rodizio") meta.push("rodízio");
   if (c.freq === "anual") meta.push("anual");
-  if (x.ajustado && l.tipo !== "repasse") meta.push("ajustado neste mês");
-  if (x.e.obs && l.tipo !== "repasse") meta.push(x.e.obs);
-  const val = l.valor == null ? `<span class="val sem">definir valor</span>` : `<span class="val num">${brl(l.valor)}</span>`;
-  const rot = l.tipo === "repasse" ? "repasse feito" : "pago";
-  return `<div class="it${l.pago ? " pago" : ""}">
-    <button type="button" class="tap" data-linha="${esc(c.id)}"><span class="emo" aria-hidden="true">${esc(c.emoji || "•")}</span>
-      <span class="tx"><span class="nm">${esc(nm)}</span>${meta.length ? `<span class="meta">${esc(meta.join(" · "))}</span>` : ""}</span>${val}</button>
-    <button type="button" class="chk${l.pago ? " on" : ""}" data-chk="${esc(l.k)}" aria-pressed="${l.pago}" aria-label="${esc(nm)}: marcar como ${rot}"><i></i></button>
+  if (x.ajustado) meta.push("ajustado");
+  if (x.e.obs) meta.push(x.e.obs);
+  return `<div class="gr" role="row">
+    <button type="button" class="gc0" role="rowheader" data-linha="${esc(c.id)}" aria-label="${esc(c.nome)}: detalhes">
+      <span class="gnm">${esc(c.nome)}</span>${meta.length ? `<span class="meta">${esc(meta.join(" · "))}</span>` : ""}</button>
+    ${P.map((p) => `<span class="gc${meCls(p)}" role="cell">${celula(r.cel[p], p)}</span>`).join("")}
   </div>`;
+}
+function celula(l, p) {
+  if (!l) return "";
+  const c = l.x.c;
+  const rot = l.tipo === "repasse" ? "transferido para " + nome(l.x.resp) : l.tipo === "parte" ? "boleto pago" : "pago";
+  if (l.valor == null) {
+    return `<button type="button" class="cel sem" data-linha="${esc(c.id)}" aria-label="${esc(c.nome)}: definir valor"><span class="v">definir</span><span class="v2">valor</span></button>`;
+  }
+  return `<button type="button" class="cel${l.pago ? " on" : ""}" data-chk="${esc(l.k)}" aria-pressed="${l.pago}" aria-label="${esc(c.nome)}, ${esc(nome(p))}, ${esc(brl(l.valor))}: ${esc(rot)}">
+    <span class="v num">${esc(brl(l.valor).replace(/^R\$\s?/, ""))}</span><i class="ck" aria-hidden="true"></i></button>`;
 }
 function primeiroMes() {
   const cs = contasOrdenadas();
@@ -375,35 +388,33 @@ function viewDivisao() {
   if (temAte) h += `<div class="seg wide" role="group" aria-label="Período">
     <button type="button" class="${ui.ate !== "ate" ? "on" : ""}" data-ate="ano">Ano todo</button>
     <button type="button" class="${ui.ate === "ate" ? "on" : ""}" data-ate="ate">Até ${esc(MES3[hoje.getMonth()])}</button></div>`;
-  if (!r.total) return h + `<div class="card"><p class="big" style="font-size:1.25rem">Nenhum gasto em ${ano}</p><p class="sub">Nenhuma conta com valor neste período.</p></div>`;
-  h += `<div class="card">
-    <p class="lbl">Gasto com a mãe${temAte && ui.ate === "ate" ? " até agora" : " no ano"}</p>
-    <p class="big num">${brl(r.total)}</p>
+  if (!r.total) return h + `<div class="card empty"><p class="et">Nenhum gasto em ${ano}</p><p class="sub">Nenhuma conta com valor neste período.</p></div>`;
+  h += `<div class="card sum">
+    <div class="sum-r"><div><p class="lbl">Gasto com a mãe${temAte && ui.ate === "ate" ? " até agora" : " no ano"}</p><p class="big num">${brl(r.total)}</p></div>
+      <div class="sum-3"><p class="lbl">Cada um ÷ 3</p><p class="mid num">${brl(cota)}</p></div></div>
     <p class="sub num">média de ${brl(r.total / yms.length)} por mês</p>
-    <div class="share"><span>Cada um deveria arcar (÷ 3)</span><b class="num">${brl(cota)}</b></div>
     ${r.semValor.size ? `<p class="note">Sem valor, fora da conta: ${esc([...r.semValor].join(", "))}</p>` : ""}
   </div>`;
-  const max = Math.max(...P.map((p) => r.por[p]), cota) || 1;
-  h += `<div class="card"><p class="lbl">Quanto cada um arca</p>` + P.map((p) => {
+  // quanto cada um arca: os irmãos em colunas, com o quanto falta/sobra para a cota (estilo Splitwise)
+  h += `<div class="card"><p class="lbl">Quanto cada um arca</p><div class="cols3">` + P.map((p) => {
     const d = cent(r.por[p] - cota);
     const cls = Math.abs(d) < 0.5 ? "zero" : d > 0 ? "mais" : "menos";
-    const txt = cls === "zero" ? "na conta certa ✓" : d > 0 ? brl(d) + " acima da cota" : brl(-d) + " abaixo da cota";
-    return `<div class="pc">${pill(p)}<div class="tx"><div class="nm">${esc(nome(p))}</div>
-      <div class="bar" style="margin:6px 0 0"><i class="${p}" style="width:${(r.por[p] / max) * 100}%"></i></div></div>
-      <div class="v num">${brl(r.por[p])}<span class="d ${cls}">${txt}</span></div></div>`;
-  }).join("") + `</div>`;
+    const txt = cls === "zero" ? "na cota ✓" : d > 0 ? "recebe " + brl0(d) : "passa " + brl0(-d);
+    return `<div class="pcol${p === eu ? " me" : ""}">${pill(p)}<span class="gn">${esc(nome(p))}</span>
+      <span class="v num">${brl0(r.por[p])}</span><span class="d ${cls} num">${txt}</span></div>`;
+  }).join("") + `</div></div>`;
   const tr = acerto(r.por, r.total);
   h += `<div class="card"><p class="lbl">Para ficar igual</p>` + (tr.length ? tr.map((t) =>
-    `<div class="tr">${pill(t.de)}<span>${esc(nome(t.de))}</span><span class="arrow" aria-label="passa para">→</span>${pill(t.para)}<span>${esc(nome(t.para))}</span>
-      <span class="v num">${brl(t.v)}<span class="pm">≈ ${brl(t.v / yms.length)}/mês</span></span></div>`).join("")
-    : `<p class="sub" style="margin:0">Está dividido igual entre os três ✓</p>`) +
-    (tr.length ? `<p class="hint">Ou mude o responsável de alguma conta na aba Contas até a diferença sumir.</p>` : "") + `</div>`;
-  h += `<div class="card"><p class="lbl">Mês a mês</p>` + r.meses.map((m) => {
-    const mx = Math.max(...r.meses.map((q) => q.total)) || 1;
-    return `<div class="mm"><button type="button" class="link" style="min-height:32px;padding:0;text-align:left" data-irym="${m.ym}">${esc(MES3[ymParts(m.ym).m - 1])}</button>
-      <div class="bar">${P.map((p) => `<i class="${p}" style="width:${(m.por[p] / mx) * 100}%"></i>`).join("")}</div>
-      <span class="t num">${m.total ? brl0(m.total) : "—"}</span></div>`;
-  }).join("") + `<div class="legend">${P.map((p) => `<span class="${p}">${esc(nome(p))}</span>`).join("")}</div></div>`;
+    `<div class="tr"><span class="who"><span><b>${esc(nome(t.de))}</b> <span class="arrow" aria-label="passa para">→</span> <b>${esc(nome(t.para))}</b></span><small class="num">≈ ${brl0(t.v / yms.length)} por mês</small></span>
+      <span class="v num">${brl(t.v)}</span></div>`).join("")
+    : `<p class="sub" style="margin:4px 0 0">Está dividido igual entre os três ✓</p>`) +
+    (tr.length ? `<p class="hint">Ou troque o responsável de alguma conta (aba Contas) até a diferença sumir.</p>` : "") + `</div>`;
+  const mx = Math.max(...r.meses.map((q) => q.total)) || 1;
+  h += `<div class="card"><p class="lbl">Mês a mês</p>` + r.meses.map((m) =>
+    `<div class="mm"><button type="button" class="link" data-irym="${m.ym}" aria-label="Abrir ${esc(ymNome(m.ym))}">${esc(MES3[ymParts(m.ym).m - 1])}</button>
+      <div class="bar${m.total ? "" : " vazio"}">${P.filter((p) => m.por[p] > 0).map((p) => `<i class="${p}" style="width:${(m.por[p] / mx) * 100}%"></i>`).join("")}</div>
+      <span class="t num">${m.total ? brl0(m.total) : "—"}</span></div>`).join("") +
+    `<div class="legend">${P.map((p) => `<span class="${p}">${esc(nome(p))}</span>`).join("")}</div></div>`;
   return h;
 }
 
@@ -421,15 +432,15 @@ function linhaConta(c) {
   const encerrada = c.fim && c.fim < YM_HOJE;
   return `<div class="it"><button type="button" class="tap" data-conta="${esc(c.id)}">
     <span class="emo" aria-hidden="true">${esc(c.emoji || "•")}</span>
-    <span class="tx"><span class="nm">${esc(c.nome)}${encerrada ? " (encerrada)" : ""}</span><span class="meta">${esc([descResp(c)].concat(per).join(" · "))}</span></span>${val}</button></div>`;
+    <span class="tx"><span class="nm">${esc(c.nome)}${encerrada ? " (encerrada)" : ""}</span><span class="meta">${esc([descResp(c)].concat(per).join(" · "))}</span></span>${val}<span class="chev" aria-hidden="true">›</span></button></div>`;
 }
 function viewContas() {
   const cs = contasOrdenadas();
   const men = cs.filter((c) => c.freq !== "anual"), anu = cs.filter((c) => c.freq === "anual");
   const tema = temaSalvo();
-  let h = `<div class="sect" style="margin-top:4px"><h3>Mensais · ${men.length}</h3><button class="btn sm" type="button" data-nova>＋ Nova conta</button></div>`;
+  let h = `<div class="sect"><h3>Mensais<small>${men.length}</small></h3><button class="btn ghost sm" type="button" data-nova>＋ Nova conta</button></div>`;
   h += men.length ? `<div class="card list">${men.map(linhaConta).join("")}</div>` : `<div class="card"><p class="sub" style="margin:0">Nenhuma conta mensal.</p></div>`;
-  h += `<div class="sect"><h3>Anuais · ${anu.length}</h3></div>`;
+  h += `<div class="sect"><h3>Anuais<small>${anu.length}</small></h3></div>`;
   h += anu.length ? `<div class="card list">${anu.map(linhaConta).join("")}</div>` : `<div class="card"><p class="sub" style="margin:0">Nenhuma conta anual.</p></div>`;
   h += `<div class="sect"><h3>Ajustes</h3></div><div class="card">
     <div class="fld"><span class="fl">Nomes</span><div style="display:grid;gap:8px">${P.map((p) =>
@@ -480,22 +491,21 @@ function sheetLinha() {
   const outros = P.filter((p) => p !== respAgora);
   let h = `<div class="grab"></div><h2>${esc((c.emoji ? c.emoji + " " : "") + c.nome)}</h2>
     <p class="shsub">${esc(ymNome(ym))}${x.parcela ? " · parcela " + x.parcela.n + " de " + x.parcela.de : ""}</p>`;
+  const chkRow = (p, titulo, sub, val, chave, on, rot) => `<div class="it">${pill(p)}<span class="tx"><b>${esc(titulo)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+      ${val == null ? "" : `<span class="val num">${brl(val)}</span>`}
+      <button type="button" class="chk${on ? " on" : ""}" data-chk="${esc(chave)}" aria-pressed="${on}" aria-label="${esc(rot)}"><i></i></button></div>`;
   if (x.div) {
-    const v = x.valor;
-    h += `<div class="card" style="background:var(--soft);box-shadow:none;border:0">
-      <div class="row2"><span>Boleto</span><b class="num">${brl(v)}</b></div>
-      <div class="row2" style="margin-top:6px"><span>Cada um (÷ 3)</span><b class="num">${brl(v == null ? null : v / 3)}</b></div>
-      <p class="hint">${esc(nome(respAgora))} paga o boleto; ${esc(lista(outros))} repassam a parte deles.</p></div>`;
-    h += `<div class="fld"><span class="fl">Situação</span>
-      <div class="it" style="border-top:0;padding-left:0">${pill(respAgora)}<span class="tx" style="flex:1">Boleto pago por ${esc(nome(respAgora))}</span>
-        <button type="button" class="chk${x.e.pago ? " on" : ""}" data-chk="${esc(c.id)}" aria-pressed="${!!x.e.pago}" aria-label="Boleto pago"><i></i></button></div>
-      ${outros.map((p) => `<div class="it" style="padding-left:0">${pill(p)}<span class="tx" style="flex:1">${esc(nome(p))} repassou</span>
-        <button type="button" class="chk${x.e.rep && x.e.rep[p] ? " on" : ""}" data-chk="${esc(c.id + ":" + p)}" aria-pressed="${!!(x.e.rep && x.e.rep[p])}" aria-label="${esc(nome(p))} repassou"><i></i></button></div>`).join("")}
-    </div>`;
+    const v = x.valor, parte = v == null ? null : cent(v / 3);
+    h += `<div class="boleto"><div><p class="lbl">Boleto</p><b class="num">${brl(v)}</b></div><div><p class="lbl">Cada um ÷ 3</p><b class="num">${brl(parte)}</b></div></div>
+      <p class="hint" style="margin:0 0 14px">${esc(nome(respAgora))} paga o boleto; ${esc(lista(outros))} transferem a parte deles para ${esc(nome(respAgora))}.</p>`;
+    h += `<div class="fld"><span class="fl">Situação</span><div class="stl">
+      ${chkRow(respAgora, nome(respAgora), x.e.pago ? "boleto pago" : "paga o boleto", parte, c.id, !!x.e.pago, "Boleto pago por " + nome(respAgora))}
+      ${outros.map((p) => { const on = !!(x.e.rep && x.e.rep[p]); return chkRow(p, nome(p), on ? "transferiu" : "transfere p/ " + nome(respAgora), parte, c.id + ":" + p, on, nome(p) + " transferiu"); }).join("")}
+    </div></div>`;
   } else {
-    h += `<div class="fld"><span class="fl">Situação</span>
-      <div class="it" style="border-top:0;padding-left:0">${pill(respAgora)}<span class="tx" style="flex:1">${x.e.pago ? "Pago" : "A pagar"} · ${esc(nome(respAgora))}</span>
-        <button type="button" class="chk${x.e.pago ? " on" : ""}" data-chk="${esc(c.id)}" aria-pressed="${!!x.e.pago}" aria-label="Pago"><i></i></button></div></div>`;
+    h += `<div class="fld"><span class="fl">Situação</span><div class="stl">
+      ${chkRow(respAgora, nome(respAgora), x.e.pago ? "pago" : "a pagar", x.valor, c.id, !!x.e.pago, "Pago por " + nome(respAgora))}
+    </div></div>`;
   }
   h += `<div class="fld"><label for="lValor">Valor ${x.div ? "do boleto " : ""}neste mês</label>
       <input id="lValor" type="text" inputmode="decimal" placeholder="${esc(typeof c.valor === "number" ? valorInput(c.valor) : "0,00")}" value="${esc(valorInput(d.valor))}" autocomplete="off" />
