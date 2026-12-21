@@ -732,7 +732,12 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
 - **Sincronização:** RTDB REST, nó **`planos/contas-mae-k7q2x9`**; uma chave por conta e por conta-mês, toda edição
   por `mutate(ops)` → local + outbox (`contasmae:outbox`) + `flush()`; `_at` + polling 10s + ao voltar. Nuvem vazia →
   semeia `SEED` + `config` (`semearNuvem`).
-- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v7 = Pilates: 74 inteiros de cada um para a Aline) ao mexer em qualquer arquivo.
+- **Acabamento v8 (dez/2026, crítica do `critico-visual` aplicada):** o **total do mês é o número grande** do topo (o mês
+  ficou pequeno); cabeçalho das colunas com avatar ao lado do nome; valor do cartão maior que o anel do check; cartões de
+  transferência com o **"Para <nome>" na cor de quem recebe** (`.cd.para-<p>`), para não parecerem conta; o cartão de quem
+  paga as divididas diz **"4 contas ÷ 3 · cada um"** (mesmo "4 contas" do "Para Diogo"); painel do grupo: "por pessoa",
+  "Diogo paga as 4 contas", bloco "Conta por conta"; pago com contorno visível.
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`; v8 = acabamento da crítica visual) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887

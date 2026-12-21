@@ -391,10 +391,11 @@ function card(cd) {
 
 /* cartão das contas divididas, agrupadas: a parte de quem paga, ou o quanto cada um transfere pra ele */
 function cardGrupo(cd) {
-  const um = cd.its.length === 1, nm = cd.tipo === "grupoRep" ? "Para " + nome(cd.para) : (um ? cd.its[0].x.c.nome : "Contas ÷ 3");
-  const meta = cd.tipo === "grupoRep" && um ? cd.its[0].x.c.nome : (um ? "÷ 3" : cd.its.length + " contas");
+  const um = cd.its.length === 1, base = um ? cd.its[0].x.c.nome : cd.its.length + " contas";
+  const nm = cd.tipo === "grupoRep" ? "Para " + nome(cd.para) : base + " ÷ 3";
+  const meta = cd.tipo === "grupoRep" ? base : "cada um";
   const feito = cd.tipo === "grupoRep" ? "transferido" : "pago";
-  return `<article class="cd${cd.pago ? " ok" : ""}">
+  return `<article class="cd${cd.pago ? " ok" : ""}${cd.tipo === "grupoRep" ? " para-" + cd.para : ""}">
     <button type="button" class="cd-b" data-abrir="${esc(cd.k)}"><span class="cd-nm">${esc(nm)}</span><span class="cd-v num">${num(cd.valor)}</span><span class="cd-meta">${esc(meta)}</span></button>
     <button type="button" class="cd-chk" data-chk="${esc(cd.k)}" aria-pressed="${cd.pago}" aria-label="${esc(nm + ", " + nome(cd.p) + ": " + (cd.pago ? "desmarcar " : "marcar como ") + feito)}"><i></i></button>
   </article>`;
@@ -539,12 +540,13 @@ function sheetCard() {
 function sheetGrupo(cd) {
   const ym = sheet.ym, rep = cd.tipo === "grupoRep", r = rep ? cd.para : cd.p;
   const outros = P.filter((p) => p !== r);
-  const tit = rep ? "Para " + nome(r) : (cd.its.length === 1 ? cd.its[0].x.c.nome : "Contas ÷ 3");
-  const quem = rep ? `${esc(nome(cd.p))} transfere para ${esc(nome(r))}` : `${esc(nome(r))} paga os boletos`;
+  const um = cd.its.length === 1, n = cd.its.length;
+  const tit = rep ? "Para " + nome(r) : (um ? cd.its[0].x.c.nome : n + " contas") + " ÷ 3";
+  const quem = rep ? `${esc(nome(cd.p))} transfere para ${esc(nome(r))}` : `${esc(nome(r))} paga ${um ? "a conta" : "as " + n + " contas"}`;
   let h = `<div class="grab"></div><p class="sh-k">${esc(ymNome(ym))}</p><h2 id="shT">${esc(tit)}</h2>
-    <p class="sh-v num">${cd.valor == null ? "Sem valor ainda" : brl(cd.valor)}</p>
+    <p class="sh-v num">${cd.valor == null ? "Sem valor ainda" : brl(cd.valor)}${rep ? "" : ` <span class="sh-u">por pessoa</span>`}</p>
     <p class="sh-who">${av(cd.p, true)}<span>${quem}</span></p>
-    <div class="blk"><p class="blk-t">${cd.its.every((i) => i.cada) ? "Valor inteiro, todo mês" : cd.its.some((i) => i.cada) ? "Contas" : "Total ÷ 3"}</p><ul class="lin lg">${cd.its.map((i) => {
+    <div class="blk"><p class="blk-t">${cd.its.every((i) => i.cada) ? "Valor inteiro, todo mês" : "Conta por conta"}</p><ul class="lin lg">${cd.its.map((i) => {
       const c = i.x.c, par = i.x.parcela ? ` · ${i.x.parcela.n}/${i.x.parcela.de}` : "";
       const sub = i.x.valor == null ? "sem valor" : i.cada ? "valor inteiro" : num(i.x.valor) + " ÷ 3";
       return `<li><button type="button" class="lin-b" data-abrir="${esc(i.cada ? c.id + ":" + cd.p : c.id)}"><span class="lin-nm">${esc(c.nome)}<small>${esc(sub)}${esc(par)}</small></span><b class="num">${esc(num(i.parte))}</b>${icon("i-next")}</button></li>`;
@@ -555,7 +557,7 @@ function sheetGrupo(cd) {
       return `<li>${av(p, true)}<span>${esc(nome(p))}</span><span class="st${ok ? " ok" : ""}">${ok ? "✓ transferiu" : "ainda não transferiu"}</span></li>`;
     }).join("")}</ul></div>`;
   }
-  const rot = rep ? ["Marcar como transferido", "✓ Transferido · desmarcar"] : ["Marcar boletos como pagos", "✓ Boletos pagos · desmarcar"];
+  const rot = rep ? ["Marcar como transferido", "✓ Transferido · desmarcar"] : (um ? ["Marcar como pago", "✓ Pago · desmarcar"] : ["Marcar as " + n + " contas como pagas", "✓ Contas pagas · desmarcar"]);
   h += `<div class="acoes"><button type="button" class="btn full${cd.pago ? " feito" : ""}" data-chk="${esc(cd.k)}">${rot[cd.pago ? 1 : 0]}</button></div>
     ${rep ? "" : `<p class="help" style="margin:10px 0 0">Uma conta veio com outro valor? Toque nela e use “Ajustar só este mês”.</p>`}
     <div class="acoes-2"><span></span><button type="button" class="link" data-fechar>Fechar</button></div>`;
