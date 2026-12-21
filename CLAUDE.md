@@ -1,6 +1,6 @@
 # Guia dos Apps — Di & Tati (leia isto primeiro)
 
-Este repositório hospeda **7 apps** do casal Di (Diogo) & Tati, publicados juntos no GitHub Pages.
+Este repositório hospeda **8 apps** do casal Di (Diogo) & Tati, publicados juntos no GitHub Pages.
 (O App 2 — 📊 Roteiro Paris, o do Diogo, `roteiro-paris/` — foi **removido em ago/2026**; segue no
 histórico do git. Não confundir com o App 3 — ✈️ Paris Trip Planner, o da Tati, `paris-planner/`.)
 Este arquivo é o contexto completo para qualquer sessão nova do Claude: estrutura, Firebase,
@@ -29,7 +29,7 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   aba **Actions → "Publicar apps no GitHub Pages" → Run workflow**).
 - Ele monta o site assim: raiz → `home/` (página inicial com a lista de apps) · `/dias-sem-doenca/` →
   `dias-sem-doenca/` · `/paris-planner/` → `paris-planner/` · `/perfil-gamer/` → `perfil-gamer/` · `/poe2-builds/` → `poe2-builds/` ·
-  `/culinaria/` → `culinaria/` ·
+  `/culinaria/` → `culinaria/` · `/contas-mae/` → `contas-mae/` ·
   `/lingo/` → build estático de `lingo-src/` (Next.js exportado; o workflow roda `npm ci && npm run build`
   com `NEXT_PUBLIC_BASE_PATH=/app/lingo` e copia `lingo-src/out/`).
 - Fluxo de trabalho do Claude: **branch → commit → push → PR → merge no `master`** (o Diogo autoriza o
@@ -660,6 +660,29 @@ como atualizar cada app e como publicar. **Responda sempre em português (BR).**
   claro/escuro legíveis, checklist com screenshots) e `.claude/agents/critico-visual.md` (só critica, não edita:
   cores e layout pelas lentes bonito · eficiente · intuitivo · moderno, com o porquê e a correção exata de cada
   item) — usar ao criar/redesenhar telas deste e dos outros apps.
+
+## App 10 — 🧾 Contas da Mãe (Diogo, Aline e Henrique) — *despesas da mãe*
+- **URL:** https://diogoribeir.github.io/app/contas-mae/
+- **Pasta:** `contas-mae/` — HTML/CSS/JS puro, PWA (manifest + `sw.js` rede-primeiro com `cache: "no-cache"`).
+  **App independente** (não tem nada a ver com o Nossa Mesa — só reaproveita o padrão de sync/outbox). Usado pelos
+  três irmãos (Diogo = `di`, Aline = `li`, Henrique = `hen`) pelo mesmo link, sem login.
+- **Abas:** **Mês** (‹ mês › · total do mês, pago, "cada um ÷3" · um card por pessoa com as contas dela e o **check**
+  de pago/transferido; "Este celular é de" põe as contas da pessoa primeiro com o selo "você") · **Divisão** (ano:
+  total, cota ÷3, quanto cada um arca e a diferença, **"Para ficar igual"** = acerto mínimo estilo Splitwise, mês a mês
+  em barras por pessoa) · **Contas** (contas fixas + ajustes: nomes, este celular, tema, backup).
+- **Modelo:** conta = `{nome, emoji, valor (null = "definir valor", fica fora das contas), freq mensal|anual, mes
+  (anual), resp di|li|hen|rodizio, ciclo (rodízio, a partir de ini, 1 mês ou 1 ano cada), div (÷3), ini, fim}`.
+  **Conta dividida (`div`)**: `resp` paga o boleto inteiro e os outros dois repassam 1/3 — aparece como parte de
+  quem paga + uma linha "Hospital · repasse p/ Diogo" pra cada um, cada uma com check (`meses/<ym>/<id>/pago` e
+  `.../rep/<p>`). Na divisão cada um arca 1/3. Ajuste de um mês só (painel da linha): `valor`, `resp`, `obs`.
+- **Dados iniciais (dez/2026, do Diogo):** Diogo: Luz 140, Internet 100, Alimentação 967; **Hospital** = boleto
+  5.000,07 (3 × 1.666,69 — "o valor já é a parcela que cada um paga; eles transferem pra mim que pago o total"),
+  dividida, jan/27–set/27; **Prevent Senior** 1.666,48 em rodízio Di→Li→Hen a partir de jan/27; Aline: Pilates 74 e
+  **Cemitério** anual (sem valor e mês = janeiro, a confirmar). Tudo começa em jan/2027.
+- **Sincronização:** RTDB REST, nó **`planos/contas-mae-k7q2x9`**; uma chave por conta e por conta-mês, toda edição
+  por `mutate(ops)` → local + outbox (`contasmae:outbox`) + `flush()`; `_at` + polling 10s + ao voltar. Nuvem vazia →
+  semeia `SEED` + `config` (`semearNuvem`).
+- **Edição:** subir `CACHE` no `sw.js` (`"contas-mae-vN"`) ao mexer em qualquer arquivo.
 
 ## Firebase — projeto `apps-4b887` (tudo num projeto só)
 - **Console:** https://console.firebase.google.com/project/apps-4b887
